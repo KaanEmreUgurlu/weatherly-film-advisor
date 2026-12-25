@@ -36,21 +36,22 @@ extension MoodX on Mood {
 /// Soru 2: "Ne tür bir film izlemek istersin?"
 /// Değerler doğrudan TMDB genre id'lerine karşılık gelir.
 enum GenrePreference {
-  action(28, 'Aksiyon'),
-  comedy(35, 'Komedi'),
-  drama(18, 'Dram'),
-  horror(27, 'Korku'),
-  romance(10749, 'Romantik'),
-  sciFi(878, 'Bilim Kurgu'),
-  animation(16, 'Animasyon'),
-  documentary(99, 'Belgesel'),
-  thriller(53, 'Gerilim'),
-  fantasy(14, 'Fantastik');
+  action(28, 'Aksiyon', '💥'),
+  comedy(35, 'Komedi', '😂'),
+  drama(18, 'Dram', '🎭'),
+  horror(27, 'Korku', '👻'),
+  romance(10749, 'Romantik', '💕'),
+  sciFi(878, 'Bilim Kurgu', '🚀'),
+  animation(16, 'Animasyon', '🎨'),
+  documentary(99, 'Belgesel', '🌍'),
+  thriller(53, 'Gerilim', '🔪'),
+  fantasy(14, 'Fantastik', '🐉');
 
   final int tmdbGenreId;
   final String label;
+  final String emoji;
 
-  const GenrePreference(this.tmdbGenreId, this.label);
+  const GenrePreference(this.tmdbGenreId, this.label, this.emoji);
 }
 
 /// Soru 3 (opsiyonel): "Kimlerle izleyeceksin?"

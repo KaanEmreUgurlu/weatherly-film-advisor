@@ -3,35 +3,24 @@
 Günlük hava durumuna, o anki ruh haline ve tercih ettiğin film türüne göre
 sana özel film önerileri sunan bir Flutter uygulaması.
 
-## Nasıl çalışır?
+## Özellikler
 
-1. Uygulama açıldığında konumunu kullanarak **Open-Meteo** üzerinden bulunduğun
-   yerin anlık hava durumunu çeker (API anahtarı gerekmez, tamamen ücretsiz).
-2. Sırasıyla 3 kısa soru sorar:
-   - **"Bugün nasıl hissediyorsun?"** (mutlu, hüzünlü, sakin, enerjik, stresli)
-   - **"Ne tür bir film izlemek istersin?"** (aksiyon, komedi, dram, korku, romantik, bilim kurgu, animasyon, belgesel, gerilim, fantastik)
-   - **"Kimlerle izleyeceksin?"** (yalnız, sevgilimle, ailemle, arkadaşlarımla)
-3. Hava durumu + verdiğin cevaplar bir puanlama motorunda (`lib/services/recommendation_engine.dart`)
-   birleştirilir ve en uygun film türleri belirlenir (ör. yağmurlu + hüzünlü ⇒ dram/romantik,
-   güneşli + enerjik ⇒ aksiyon/macera; ailenle izleyeceksen korku/gerilim önerilerden çıkarılır).
-4. Bu türlere göre **TMDB (The Movie Database)** üzerinden popüler filmler listelenir; bir filme
-   dokunarak posterini, konusunu, puanını ve süresini gösteren detay ekranına geçebilirsin.
+- **Hava durumu:** cihaz konumu veya elle seçilen şehir (Open-Meteo, anahtar gerekmez).
+- **3 soru:** ruh hali, film türü, kimlerle izleneceği.
+- **Öneriler:** seçilen tür her filmde bulunur; hava, ruh hali ve eşlik durumu sıralamayı belirler.
+  Aileyle izlerken korku ve gerilim sonuçlardan tamamen çıkarılır.
+- **Film detayı:** fragman, oyuncular ve Türkiye'de izlenebileceği platformlar (JustWatch verisi).
+- **Listeler:** favoriler, izleneceklerim ve geçmiş (cihazda saklanır).
+- **Tasarım:** açık/koyu tema, hava durumuna göre değişen üst panel, telefona ve geniş ekrana uyum.
 
-## Proje yapısı
+## Demo modu
 
-```
-lib/
-  main.dart                  Uygulama girişi, .env yükleme
-  app.dart                   MaterialApp + Provider kurulumu
-  core/
-    config/api_config.dart   TMDB anahtarını .env'den okur
-    theme/app_theme.dart     Uygulama teması
-  models/                    WeatherInfo, QuestionnaireAnswers (Mood/GenrePreference/Company), Movie, MovieDetail
-  services/                  LocationService, WeatherService (Open-Meteo), TmdbService, RecommendationEngine
-  providers/                 WeatherProvider, RecommendationProvider (Provider ile state management)
-  screens/                   HomeScreen (hava durumu + soru akışı), RecommendationScreen, MovieDetailScreen
-  widgets/                   WeatherCard, QuestionStep, MovieGridCard
-```
+TMDB anahtarı yoksa uygulama **kurgusal örnek filmlerle** çalışır. Gerçek filmler için aşağıdaki kurulumu yap.
+
+## Web'e yayınlarken dikkat
+
+`.env` web derlemesine dosya olarak eklenir; siteyi açan herkes TMDB anahtarını okuyabilir.
+Herkese açık yayından önce istekleri kendi sunucun üzerinden geçir.
 
 ## Kurulum
 
@@ -72,16 +61,11 @@ Konum izni istendiğinde izin vermen gerekiyor; hava durumu bu konuma göre hesa
 
 ```bash
 flutter analyze   # statik analiz
-flutter test      # widget testi + puanlama motoru (recommendation engine) testleri
+flutter test      # birim ve uçtan uca widget testleri
 ```
 
-## Notlar
+## Veri kaynakları
 
-- `RecommendationEngine`, hava durumu / ruh hali / tür tercihi / eşlik durumuna göre
-  ağırlıklı bir puanlama yaparak en uygun 3 TMDB tür id'sini seçer; eşleştirme
-  mantığını değiştirmek için `lib/services/recommendation_engine.dart` dosyasındaki
-  tabloları düzenlemen yeterli.
-- State management için `provider` paketi kullanıldı (`WeatherProvider`,
-  `RecommendationProvider`).
-- TMDB anahtarı ayarlanmadan uygulama çalışsa da film önerisi ekranında
-  anlaşılır bir hata mesajı gösterilir.
+- Film verisi: [TMDB](https://www.themoviedb.org). Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış veya sertifikalandırılmamıştır.
+- Hava durumu ve şehir arama: [Open-Meteo](https://open-meteo.com).
+- İzleme platformları: JustWatch (TMDB üzerinden).

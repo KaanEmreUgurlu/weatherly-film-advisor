@@ -15,8 +15,32 @@ class _Genre {
   static const thriller = 53;
 }
 
-/// Hava durumu, ruh hali, tür tercihi ve eşlik durumunu birleştirip
-/// TMDB'de aranacak tür id listesini üreten basit bir puanlama motoru.
+/// TMDB araması için gereken tür bilgisi.
+class RecommendationQuery {
+  /// Her sonuçta bulunması gereken tür.
+  final int requiredGenreId;
+
+  /// Sonuçlarda hiç bulunmaması gereken türler.
+  final Set<int> excludedGenreIds;
+
+  /// Hava, ruh hali ve eşlik durumuna göre sıralamada öne çıkaran ağırlıklar.
+  final Map<int, int> boostWeights;
+
+  /// Seçilen tür aile için uygun olmadığından değiştirildiyse true.
+  final bool genreReplaced;
+
+  const RecommendationQuery({
+    required this.requiredGenreId,
+    required this.excludedGenreIds,
+    required this.boostWeights,
+    required this.genreReplaced,
+  });
+
+  int scoreOf(List<int> genreIds) =>
+      genreIds.fold(0, (sum, id) => sum + (boostWeights[id] ?? 0));
+}
+
+/// Hava durumu, ruh hali, tür tercihi ve eşlik durumunu birleştirir.
 class RecommendationEngine {
   static const _weatherGenres = {
     WeatherCondition.clear: [_Genre.adventure, _Genre.comedy],
@@ -45,38 +69,33 @@ class RecommendationEngine {
   /// Aile ile izlerken önerilmesi uygun olmayan türler.
   static const _familyUnsuitable = {_Genre.horror, _Genre.thriller};
 
-  /// En yüksek skorlu 3 tür id'sini döndürür (en fazla).
-  static List<int> buildGenreIds(QuestionnaireAnswers answers, WeatherInfo weather) {
-    final scores = <int, int>{};
+  static RecommendationQuery buildQuery(
+    QuestionnaireAnswers answers,
+    WeatherInfo weather,
+  ) {
+    final excluded =
+        answers.company == Company.family ? _familyUnsuitable : const <int>{};
+    final replaced = excluded.contains(answers.genrePreference.tmdbGenreId);
+    final required =
+        replaced ? _Genre.family : answers.genrePreference.tmdbGenreId;
 
-    void add(int genreId, int weight) {
-      scores[genreId] = (scores[genreId] ?? 0) + weight;
-    }
-
-    // Kullanıcının açıkça seçtiği tür en yüksek ağırlığa sahip.
-    add(answers.genrePreference.tmdbGenreId, 3);
-
-    for (final id in _moodGenres[answers.mood] ?? const []) {
-      add(id, 2);
-    }
-
-    for (final id in _weatherGenres[weather.condition] ?? const []) {
-      add(id, 1);
-    }
-
-    for (final id in _companyGenres[answers.company] ?? const []) {
-      add(id, 1);
-    }
-
-    if (answers.company == Company.family) {
-      for (final id in _familyUnsuitable) {
-        scores.remove(id);
+    final weights = <int, int>{};
+    void add(List<int>? ids, int weight) {
+      for (final id in ids ?? const <int>[]) {
+        if (id == required || excluded.contains(id)) continue;
+        weights[id] = (weights[id] ?? 0) + weight;
       }
     }
 
-    final sortedIds = scores.keys.toList()
-      ..sort((a, b) => (scores[b] ?? 0).compareTo(scores[a] ?? 0));
+    add(_moodGenres[answers.mood], 2);
+    add(_weatherGenres[weather.condition], 1);
+    add(_companyGenres[answers.company], 1);
 
-    return sortedIds.take(3).toList();
+    return RecommendationQuery(
+      requiredGenreId: required,
+      excludedGenreIds: excluded,
+      boostWeights: weights,
+      genreReplaced: replaced,
+    );
   }
 }

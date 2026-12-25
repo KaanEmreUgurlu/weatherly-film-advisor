@@ -33,10 +33,17 @@ class LocationService {
       );
     }
 
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.low,
-      ),
-    );
+    try {
+      // İzin penceresi cevapsız kalırsa sonsuza kadar beklememek için süre sınırı.
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+        ),
+      ).timeout(const Duration(seconds: 20));
+    } catch (_) {
+      throw const LocationServiceException(
+        'Konum alınamadı. İzin verip tekrar dene veya şehrini elle seç.',
+      );
+    }
   }
 }

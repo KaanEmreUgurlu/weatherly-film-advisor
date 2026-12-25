@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/questionnaire_answers.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/weather_provider.dart';
+import '../widgets/content_width.dart';
 import '../widgets/question_step.dart';
 import '../widgets/weather_card.dart';
 import 'recommendation_screen.dart';
@@ -16,57 +17,48 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _questionIndex = 0;
-
   @override
   void initState() {
     super.initState();
     final weatherProvider = context.read<WeatherProvider>();
-    Future.microtask(() => weatherProvider.loadWeather());
+    Future.microtask(weatherProvider.loadWeather);
   }
 
-  void _goToStep(int index) => setState(() => _questionIndex = index);
+  void _submit(Company company) {
+    final weather = context.read<WeatherProvider>().weather;
+    final recommendations = context.read<RecommendationProvider>()
+      ..setCompany(company);
+    if (weather == null || !recommendations.hasAllAnswers) return;
 
-  void _submit() {
-    final weatherProvider = context.read<WeatherProvider>();
-    final recommendationProvider = context.read<RecommendationProvider>();
-    if (weatherProvider.weather == null) return;
-
+    recommendations.fetchRecommendations(weather);
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const RecommendationScreen()),
     );
-    recommendationProvider.fetchRecommendations(weatherProvider.weather!);
   }
 
   @override
   Widget build(BuildContext context) {
+    final weather = context.watch<WeatherProvider>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Weatherly Film Advisor')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: ContentWidth(
+          maxWidth: 760,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Consumer<WeatherProvider>(
-                builder: (context, weatherProvider, _) =>
-                    WeatherCard(provider: weatherProvider),
-              ),
-              const SizedBox(height: 24),
-              Consumer<WeatherProvider>(
-                builder: (context, weatherProvider, _) {
-                  if (weatherProvider.status != WeatherStatus.loaded) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'Sorulara geçmek için hava durumunun yüklenmesini bekliyoruz...',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    );
-                  }
-                  return _buildQuestionnaire(context);
-                },
-              ),
+              WeatherCard(provider: weather),
+              const SizedBox(height: 28),
+              if (weather.status == WeatherStatus.loaded)
+                _buildQuestionnaire(context)
+              else
+                Text(
+                  'Hava durumu gelince sorular burada görünecek. '
+                  'Konum paylaşmak istemezsen şehrini elle seçebilirsin.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
             ],
           ),
         ),
@@ -75,63 +67,59 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildQuestionnaire(BuildContext context) {
-    final recommendationProvider = context.watch<RecommendationProvider>();
+    final provider = context.watch<RecommendationProvider>();
+    final colors = Theme.of(context).colorScheme;
+
+    final question = switch (provider.step) {
+      0 => QuestionStep<Mood>(
+          key: const ValueKey(0),
+          title: 'Bugün nasıl hissediyorsun?',
+          options: Mood.values,
+          selected: provider.mood,
+          labelOf: (m) => m.label,
+          emojiOf: (m) => m.emoji,
+          onSelected: provider.setMood,
+        ),
+      1 => QuestionStep<GenrePreference>(
+          key: const ValueKey(1),
+          title: 'Ne tür bir film izlemek istersin?',
+          options: GenrePreference.values,
+          selected: provider.genrePreference,
+          labelOf: (g) => g.label,
+          emojiOf: (g) => g.emoji,
+          onSelected: provider.setGenrePreference,
+        ),
+      _ => QuestionStep<Company>(
+          key: const ValueKey(2),
+          title: 'Kimlerle izleyeceksin?',
+          options: Company.values,
+          selected: provider.company,
+          labelOf: (c) => c.label,
+          emojiOf: (c) => c.emoji,
+          onSelected: _submit,
+        ),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: List.generate(3, (i) {
-            final active = i == _questionIndex;
-            return Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: CircleAvatar(
-                radius: 5,
-                backgroundColor: active
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.surfaceContainerHighest,
-              ),
-            );
-          }),
-        ),
-        const SizedBox(height: 16),
-        if (_questionIndex == 0)
-          QuestionStep<Mood>(
-            title: 'Bugün nasıl hissediyorsun?',
-            options: Mood.values,
-            labelOf: (m) => m.label,
-            emojiOf: (m) => m.emoji,
-            onSelected: (m) {
-              recommendationProvider.setMood(m);
-              _goToStep(1);
-            },
-          )
-        else if (_questionIndex == 1)
-          QuestionStep<GenrePreference>(
-            title: 'Ne tür bir film izlemek istersin?',
-            options: GenrePreference.values,
-            labelOf: (g) => g.label,
-            emojiOf: (_) => '🎬',
-            onSelected: (g) {
-              recommendationProvider.setGenrePreference(g);
-              _goToStep(2);
-            },
-          )
-        else
-          QuestionStep<Company>(
-            title: 'Kimlerle izleyeceksin?',
-            options: Company.values,
-            labelOf: (c) => c.label,
-            emojiOf: (c) => c.emoji,
-            onSelected: (c) {
-              recommendationProvider.setCompany(c);
-              _submit();
-            },
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (provider.step + 1) / RecommendationProvider.questionCount,
+            minHeight: 6,
+            backgroundColor: colors.surfaceContainerHighest,
           ),
-        if (_questionIndex > 0) ...[
+        ),
+        const SizedBox(height: 20),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: question,
+        ),
+        if (provider.step > 0) ...[
           const SizedBox(height: 16),
           TextButton.icon(
-            onPressed: () => _goToStep(_questionIndex - 1),
+            onPressed: provider.previousStep,
             icon: const Icon(Icons.arrow_back),
             label: const Text('Geri'),
           ),

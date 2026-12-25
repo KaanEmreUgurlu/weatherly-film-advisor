@@ -31,7 +31,7 @@ class MovieGridCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
               child: Text(
                 movie.title,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,

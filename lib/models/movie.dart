@@ -33,4 +33,15 @@ class Movie {
           .toList(),
     );
   }
+
+  /// TMDB yanıtıyla aynı biçim; yerel listelerde saklamak için.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'overview': overview,
+        'poster_path': posterPath,
+        'vote_average': voteAverage,
+        'release_date': releaseDate,
+        'genre_ids': genreIds,
+      };
 }
