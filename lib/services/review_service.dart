@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_exception.dart';
 import '../models/movie_review.dart';
-import 'data_exception.dart';
 
 /// Puan ve notları `movie_reviews` tablosunda ekler, okur, günceller ve siler.
 class ReviewService {

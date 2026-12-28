@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/questionnaire_answers.dart';
-import '../providers/recommendation_provider.dart';
+import '../models/answers.dart';
+import '../providers/auth_provider.dart';
 import '../providers/weather_provider.dart';
+import '../services/recommendation_query.dart';
 import '../widgets/content_width.dart';
-import '../widgets/question_step.dart';
+import '../widgets/question.dart';
 import '../widgets/weather_card.dart';
 import 'recommendation_screen.dart';
 
+/// Hava durumunu gösterir ve üç soruyu sırayla sorar.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,47 +19,63 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  @override
-  void initState() {
-    super.initState();
-    final weatherProvider = context.read<WeatherProvider>();
-    Future.microtask(weatherProvider.loadWeather);
+  Mood? _mood;
+  GenreChoice? _genre;
+
+  /// Son cevapla öneri ekranını açar; geri dönülünce sorular baştan başlar.
+  Future<void> _showRecommendations(Company company) async {
+    final query = RecommendationQuery(
+      mood: _mood!,
+      genre: _genre!,
+      company: company,
+      weather: context.read<WeatherProvider>().weather!.condition,
+    );
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => RecommendationScreen(query: query)),
+    );
+    if (!mounted) return;
+    setState(() {
+      _mood = null;
+      _genre = null;
+    });
   }
 
-  void _submit(Company company) {
-    final weather = context.read<WeatherProvider>().weather;
-    final recommendations = context.read<RecommendationProvider>()
-      ..setCompany(company);
-    if (weather == null || !recommendations.hasAllAnswers) return;
-
-    recommendations.fetchRecommendations(weather);
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const RecommendationScreen()));
-  }
+  void _goBack() => setState(() {
+    if (_genre == null) _mood = null;
+    _genre = null;
+  });
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final weather = context.watch<WeatherProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Weatherly Film Advisor')),
+      appBar: AppBar(
+        title: Text('Merhaba ${auth.user?.name ?? ''}'),
+        actions: [
+          IconButton(
+            tooltip: 'Çıkış yap',
+            icon: const Icon(Icons.logout),
+            onPressed: auth.signOut,
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: ContentWidth(
           maxWidth: 760,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 24,
             children: [
-              WeatherCard(provider: weather),
-              const SizedBox(height: 28),
-              if (weather.status == WeatherStatus.loaded)
-                _buildQuestionnaire(context)
-              else
-                Text(
-                  'Hava durumu gelince sorular burada görünecek. '
-                  'Konum paylaşmak istemezsen şehrini elle seçebilirsin.',
-                  style: Theme.of(context).textTheme.bodyMedium,
+              const WeatherCard(),
+              if (weather.weather != null) _buildQuestion(),
+              if (_mood != null)
+                TextButton.icon(
+                  onPressed: _goBack,
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Önceki soru'),
                 ),
             ],
           ),
@@ -66,65 +84,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildQuestionnaire(BuildContext context) {
-    final provider = context.watch<RecommendationProvider>();
-    final colors = Theme.of(context).colorScheme;
-
-    final question = switch (provider.step) {
-      0 => QuestionStep<Mood>(
-        key: const ValueKey(0),
+  /// Henüz cevaplanmamış ilk soru.
+  Widget _buildQuestion() {
+    if (_mood == null) {
+      return Question(
         title: 'Bugün nasıl hissediyorsun?',
         options: Mood.values,
-        selected: provider.mood,
-        labelOf: (m) => m.label,
-        emojiOf: (m) => m.emoji,
-        onSelected: provider.setMood,
-      ),
-      1 => QuestionStep<GenrePreference>(
-        key: const ValueKey(1),
+        onSelected: (mood) => setState(() => _mood = mood),
+      );
+    }
+    if (_genre == null) {
+      return Question(
         title: 'Ne tür bir film izlemek istersin?',
-        options: GenrePreference.values,
-        selected: provider.genrePreference,
-        labelOf: (g) => g.label,
-        emojiOf: (g) => g.emoji,
-        onSelected: provider.setGenrePreference,
-      ),
-      _ => QuestionStep<Company>(
-        key: const ValueKey(2),
-        title: 'Kimlerle izleyeceksin?',
-        options: Company.values,
-        selected: provider.company,
-        labelOf: (c) => c.label,
-        emojiOf: (c) => c.emoji,
-        onSelected: _submit,
-      ),
-    };
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: (provider.step + 1) / RecommendationProvider.questionCount,
-            minHeight: 6,
-            backgroundColor: colors.surfaceContainerHighest,
-          ),
-        ),
-        const SizedBox(height: 20),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: question,
-        ),
-        if (provider.step > 0) ...[
-          const SizedBox(height: 16),
-          TextButton.icon(
-            onPressed: provider.previousStep,
-            icon: const Icon(Icons.arrow_back),
-            label: const Text('Geri'),
-          ),
-        ],
-      ],
+        options: GenreChoice.values,
+        onSelected: (genre) => setState(() => _genre = genre),
+      );
+    }
+    return Question(
+      title: 'Kimlerle izleyeceksin?',
+      options: Company.values,
+      onSelected: _showRecommendations,
     );
   }
 }

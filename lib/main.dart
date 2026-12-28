@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
-import 'core/config/api_config.dart';
+import 'core/api_config.dart';
 import 'services/auth_service.dart';
-import 'services/library_service.dart';
-import 'services/location_service.dart';
+import 'services/favorite_service.dart';
 import 'services/review_service.dart';
 import 'services/tmdb_service.dart';
 import 'services/weather_service.dart';
@@ -21,11 +20,10 @@ Future<void> main() async {
   final client = Supabase.instance.client;
   final authService = AuthService(client.auth);
   runApp(
-    WeatherlyFilmAdvisorApp(
+    WeatherlyApp(
       authService: authService,
-      libraryService: LibraryService(client),
+      favoriteService: FavoriteService(client),
       reviewService: ReviewService(client),
-      locationService: LocationService(),
       weatherService: WeatherService(),
       tmdbService: TmdbService(accessToken: () => authService.accessToken),
     ),

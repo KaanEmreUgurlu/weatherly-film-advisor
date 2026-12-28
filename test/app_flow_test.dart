@@ -1,52 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weatherly_film_advisor/app.dart';
-import 'package:weatherly_film_advisor/services/location_service.dart';
 import 'package:weatherly_film_advisor/services/tmdb_service.dart';
 import 'package:weatherly_film_advisor/services/weather_service.dart';
 
 import 'fakes.dart';
 
-class _DeniedLocation extends LocationService {
-  @override
-  Future<Position> getCurrentPosition() async =>
-      throw const LocationServiceException('Konum izni reddedildi.');
-}
-
-Widget _app(FakeAuthService auth) => WeatherlyFilmAdvisorApp(
+Widget _app(FakeAuthService auth) => WeatherlyApp(
   authService: auth,
-  libraryService: FakeLibraryService(() => auth.currentUser?.id),
+  favoriteService: FakeFavoriteService(() => auth.currentUser?.id),
   reviewService: FakeReviewService(() => auth.currentUser?.id),
-  locationService: _DeniedLocation(),
   tmdbService: TmdbService(
     accessToken: () => auth.accessToken,
     client: MockClient(
-      (request) async => request.url.path.endsWith('/discover/movie')
-          ? jsonResponse({
-              'results': [movieJson(1), movieJson(2)],
-              'total_pages': 1,
-            })
-          : jsonResponse(movieJson(1)),
+      (_) async => jsonResponse({
+        'results': [movieJson(1), movieJson(2)],
+      }),
     ),
   ),
   weatherService: WeatherService(
     client: MockClient(
-      (request) async => request.url.host.startsWith('geocoding')
-          ? jsonResponse({
-              'results': [
-                {'name': 'İzmir', 'latitude': 38.4, 'longitude': 27.1},
-              ],
-            })
-          : jsonResponse({
-              'current': {
-                'temperature_2m': 9.0,
-                'weather_code': 61,
-                'is_day': 1,
+      (request) async => jsonResponse(
+        request.url.host.startsWith('geocoding')
+            ? {
+                'results': [
+                  {'name': 'İzmir', 'latitude': 38.4, 'longitude': 27.1},
+                ],
+              }
+            : {
+                'current': {'temperature_2m': 9.0, 'weather_code': 61},
               },
-            }),
+      ),
     ),
   ),
 );
@@ -68,7 +53,6 @@ Future<void> _start(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(_app(auth));
   await tester.pumpAndSettle();
 }
@@ -78,77 +62,87 @@ Future<void> _register(WidgetTester tester, String email) async {
   await tester.enterText(_field('Ad'), 'Ada');
   await tester.enterText(_field('E-posta'), email);
   await tester.enterText(_field('Şifre'), 'deneme123');
-  await tester.enterText(_field('Şifre tekrarı'), 'deneme123');
   await _tap(tester, find.widgetWithText(FilledButton, 'Kayıt ol'));
 }
 
-Future<void> _signOut(WidgetTester tester) async {
-  await _tap(tester, find.text('Profil'));
-  await _tap(tester, find.widgetWithText(OutlinedButton, 'Çıkış yap'));
-  await _tap(tester, find.widgetWithText(FilledButton, 'Çıkış yap'));
+Future<void> _chooseRating(WidgetTester tester, int rating) async {
+  await _tap(tester, find.byType(DropdownButtonFormField<int>));
+  await _tap(tester, find.text('$rating / 10').last);
 }
 
 Future<void> _flow(WidgetTester tester, Size size) async {
   await _start(tester, FakeAuthService(), size);
   await _register(tester, 'ada@example.com');
+  expect(find.text('Merhaba Ada'), findsOneWidget);
 
-  // Konum reddedilince şehir seçilebilmeli.
-  await _tap(tester, find.text('Şehir seç'));
+  // Şehir değiştir.
+  await _tap(tester, find.text('Ankara (değiştir)'));
   await tester.enterText(find.byType(TextField), 'izm');
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.testTextInput.receiveAction(TextInputAction.search);
   await tester.pumpAndSettle();
   await _tap(tester, find.text('İzmir'));
+  expect(find.text('İzmir (değiştir)'), findsOneWidget);
 
-  await _tap(tester, find.text('Mutlu'));
-  await _tap(tester, find.text('Komedi'));
-  await _tap(tester, find.text('Yalnız'));
+  // Önceki soruya dönülebilmeli.
+  await _tap(tester, find.textContaining('Hüzünlü'));
+  await _tap(tester, find.text('Önceki soru'));
+  await _tap(tester, find.textContaining('Mutlu'));
+  await _tap(tester, find.textContaining('Komedi'));
+  await _tap(tester, find.textContaining('Yalnız'));
 
   // Bir filmi aç, favorilere ekle.
-  await _tap(tester, find.text('Film 1'));
-  await _tap(tester, find.text('Favori'));
+  await _tap(tester, find.textContaining('Film 1'));
+  await _tap(tester, find.byTooltip('Favoriye ekle'));
 
   // Puan seçmeden kaydedilemez; seçince kaydolur ve düzenlenebilir.
   await _tap(tester, find.text('Puanla ve not ekle'));
   await _tap(tester, find.text('Kaydet'));
   expect(find.text('Bir puan seç.'), findsOneWidget);
-  await _tap(tester, find.widgetWithText(ChoiceChip, '7'));
+  await _chooseRating(tester, 7);
   expect(find.text('Bir puan seç.'), findsNothing);
-  await tester.enterText(find.byType(TextFormField), 'Güzeldi');
+  await tester.enterText(_field('Notun (isteğe bağlı)'), 'Güzeldi');
   await _tap(tester, find.text('Kaydet'));
-  expect(find.text('Puanın: 7/10'), findsOneWidget);
   await _tap(tester, find.text('Puanın: 7/10'));
-  await _tap(tester, find.widgetWithText(ChoiceChip, '9'));
+  await _chooseRating(tester, 9);
   await _tap(tester, find.text('Güncelle'));
   expect(find.text('Puanın: 9/10'), findsOneWidget);
+
+  // Ana ekrana dönünce sorular baştan başlamalı.
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  expect(find.text('Bugün nasıl hissediyorsun?'), findsOneWidget);
+
+  // Film favorilerde ve puanlananlarda görünmeli.
+  await _tap(tester, find.text('Listelerim'));
+  expect(find.textContaining('Film 1'), findsOneWidget);
+  await _tap(tester, find.text('Puanladıklarım'));
+  expect(find.text('Güzeldi'), findsOneWidget);
+
+  // Puan silinebilmeli.
+  await _tap(tester, find.text('Film 1'));
+  await _tap(tester, find.text('Puanın: 9/10'));
+  await _tap(tester, find.text('Puanımı sil'));
+  expect(find.text('Puanla ve not ekle'), findsOneWidget);
   await tester.pageBack();
   await tester.pumpAndSettle();
 
-  // Baştan başlayınca ilk soru gelmeli.
-  await _tap(tester, find.byTooltip('Baştan başla'));
-  expect(find.text('Bugün nasıl hissediyorsun?'), findsOneWidget);
-
-  // Film favorilerde, puanlananlarda ve geçmişte görünmeli.
-  await _tap(tester, find.text('Listelerim'));
-  expect(find.text('Film 1'), findsOneWidget);
-  await _tap(tester, find.text('Puanladıklarım'));
-  expect(find.textContaining('Güzeldi'), findsOneWidget);
-  await _tap(tester, find.text('Geçmiş'));
-  expect(find.text('Film 1'), findsOneWidget);
-
   // Başka bir hesap bu filmi görmemeli.
-  await _signOut(tester);
-  expect(find.text('Giriş yap'), findsOneWidget);
+  await _tap(tester, find.text('Keşfet'));
+  await _tap(tester, find.byTooltip('Çıkış yap'));
   await _register(tester, 'baska@example.com');
   await _tap(tester, find.text('Listelerim'));
   expect(find.text('Henüz favori filmin yok.'), findsOneWidget);
 
   // İlk hesaba dönünce veriler yerinde olmalı.
-  await _signOut(tester);
+  await _tap(tester, find.text('Keşfet'));
+  await _tap(tester, find.byTooltip('Çıkış yap'));
   await tester.enterText(_field('E-posta'), 'ada@example.com');
   await tester.enterText(_field('Şifre'), 'deneme123');
   await _tap(tester, find.widgetWithText(FilledButton, 'Giriş yap'));
   await _tap(tester, find.text('Listelerim'));
-  expect(find.text('Film 1'), findsOneWidget);
+  expect(find.textContaining('Film 1'), findsOneWidget);
   expect(tester.takeException(), isNull);
 }
 
@@ -171,12 +165,10 @@ void main() {
     await _tap(tester, find.text('Hesabın yok mu? Kayıt ol'));
     await tester.enterText(_field('E-posta'), 'ada@');
     await tester.enterText(_field('Şifre'), 'kisa');
-    await tester.enterText(_field('Şifre tekrarı'), 'baska');
     await _tap(tester, find.widgetWithText(FilledButton, 'Kayıt ol'));
-    expect(find.text('Adını yaz.'), findsOneWidget);
+    expect(find.text('Ad en az 2 harf olmalı.'), findsOneWidget);
     expect(find.text('Geçerli bir e-posta adresi yaz.'), findsOneWidget);
     expect(find.text('Şifre en az 8 karakter olmalı.'), findsOneWidget);
-    expect(find.text('Şifreler aynı değil.'), findsOneWidget);
     expect(auth.currentUser, isNull);
   });
 

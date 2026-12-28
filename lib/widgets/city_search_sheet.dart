@@ -1,108 +1,81 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/city.dart';
 import '../providers/weather_provider.dart';
 
+/// Şehir arama penceresini açar, seçilen şehrin havasını yükler.
 Future<void> showCitySearch(BuildContext context) async {
   final provider = context.read<WeatherProvider>();
   final city = await showModalBottomSheet<City>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _CitySearchSheet(provider: provider),
+    builder: (_) => _CitySearchSheet(provider.searchCities),
   );
   if (city != null) await provider.selectCity(city);
 }
 
 class _CitySearchSheet extends StatefulWidget {
-  final WeatherProvider provider;
+  final Future<List<City>> Function(String name) search;
 
-  const _CitySearchSheet({required this.provider});
+  const _CitySearchSheet(this.search);
 
   @override
   State<_CitySearchSheet> createState() => _CitySearchSheetState();
 }
 
 class _CitySearchSheetState extends State<_CitySearchSheet> {
-  Timer? _debounce;
-  List<City> _results = [];
-  String? _message = 'En az 2 harf yaz.';
-  int _request = 0;
+  List<City> _cities = [];
+  String _message = 'Şehir adını yazıp klavyeden ara.';
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  void _onChanged(String text) {
-    _debounce?.cancel();
-    final request = ++_request;
-    final name = text.trim();
-    if (name.length < 2) {
-      setState(() {
-        _results = [];
-        _message = 'En az 2 harf yaz.';
-      });
-      return;
+  Future<void> _search(String name) async {
+    var cities = <City>[];
+    var message = '';
+    try {
+      cities = await widget.search(name.trim());
+      if (cities.isEmpty) message = 'Şehir bulunamadı.';
+    } catch (e) {
+      message = '$e';
     }
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
-      var results = <City>[];
-      String? message;
-      try {
-        results = await widget.provider.searchCities(name);
-        if (results.isEmpty) message = 'Şehir bulunamadı.';
-      } catch (e) {
-        message = e.toString();
-      }
-      if (!mounted || request != _request) return;
-      setState(() {
-        _results = results;
-        _message = message;
-      });
+    if (!mounted) return;
+    setState(() {
+      _cities = cities;
+      _message = message;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, media.viewInsets.bottom),
-      child: SizedBox(
-        height: media.size.height * 0.6,
-        child: Column(
-          children: [
-            TextField(
-              autofocus: true,
-              onChanged: _onChanged,
-              decoration: const InputDecoration(
-                labelText: 'Şehir ara',
-                prefixIcon: Icon(Icons.search),
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          TextField(
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _search,
+            decoration: const InputDecoration(
+              labelText: 'Şehir ara',
+              prefixIcon: Icon(Icons.search),
             ),
-            if (_message != null)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(_message!),
-              ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final city in _results)
-                    ListTile(
-                      leading: const Icon(Icons.place_outlined),
-                      title: Text(city.name),
-                      subtitle: Text(city.region),
-                      onTap: () => Navigator.of(context).pop(city),
-                    ),
-                ],
-              ),
+          ),
+          const SizedBox(height: 12),
+          Text(_message),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final city in _cities)
+                  ListTile(
+                    title: Text(city.name),
+                    subtitle: Text(city.region),
+                    onTap: () => Navigator.of(context).pop(city),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

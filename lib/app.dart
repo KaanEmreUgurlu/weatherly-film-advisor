@@ -1,37 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/theme/app_theme.dart';
+import 'core/app_theme.dart';
 import 'providers/auth_provider.dart';
-import 'providers/library_provider.dart';
-import 'providers/recommendation_provider.dart';
+import 'providers/favorite_provider.dart';
 import 'providers/review_provider.dart';
 import 'providers/weather_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/auth_service.dart';
-import 'services/library_service.dart';
-import 'services/location_service.dart';
+import 'services/favorite_service.dart';
 import 'services/review_service.dart';
 import 'services/tmdb_service.dart';
 import 'services/weather_service.dart';
 
 /// Uygulamanın kökü. Servisler dışarıdan verilir; testlerde sahteleri
 /// kullanılabilir.
-class WeatherlyFilmAdvisorApp extends StatelessWidget {
+class WeatherlyApp extends StatelessWidget {
   final AuthService authService;
-  final LibraryService libraryService;
+  final FavoriteService favoriteService;
   final ReviewService reviewService;
-  final LocationService locationService;
   final WeatherService weatherService;
   final TmdbService tmdbService;
 
-  const WeatherlyFilmAdvisorApp({
+  const WeatherlyApp({
     super.key,
     required this.authService,
-    required this.libraryService,
+    required this.favoriteService,
     required this.reviewService,
-    required this.locationService,
     required this.weatherService,
     required this.tmdbService,
   });
@@ -43,45 +39,35 @@ class WeatherlyFilmAdvisorApp extends StatelessWidget {
       // Yalnızca kullanıcı değişince (giriş/çıkış) yeniden kurulur.
       child: Selector<AuthProvider, String?>(
         selector: (_, auth) => auth.user?.id,
-        builder: (_, userId, __) => userId == null
-            ? _buildApp(const AuthScreen())
-            : _buildSignedIn(userId),
+        builder: (_, userId, __) {
+          if (userId == null) return _buildApp(const AuthScreen());
+          return MultiProvider(
+            // Başka biri girince öncekinin verileri silinir.
+            key: ValueKey(userId),
+            providers: [
+              Provider.value(value: tmdbService),
+              ChangeNotifierProvider(
+                create: (_) => WeatherProvider(weatherService)..load(),
+              ),
+              ChangeNotifierProvider(
+                create: (_) => FavoriteProvider(favoriteService)..load(),
+              ),
+              ChangeNotifierProvider(
+                create: (_) => ReviewProvider(reviewService)..load(),
+              ),
+            ],
+            child: _buildApp(const RootScreen()),
+          );
+        },
       ),
-    );
-  }
-
-  /// Oturum açıkken gereken veriler. Anahtar (key) kullanıcı kimliği olduğu
-  /// için başka biri girince öncekinin verileri ve açık ekranları silinir.
-  Widget _buildSignedIn(String userId) {
-    return MultiProvider(
-      key: ValueKey(userId),
-      providers: [
-        Provider.value(value: tmdbService),
-        ChangeNotifierProvider(
-          create: (_) => WeatherProvider(
-            locationService: locationService,
-            weatherService: weatherService,
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => RecommendationProvider(tmdbService: tmdbService),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => LibraryProvider(libraryService)..load(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => ReviewProvider(reviewService)..load(),
-        ),
-      ],
-      child: _buildApp(const RootScreen()),
     );
   }
 
   Widget _buildApp(Widget home) => MaterialApp(
     title: 'Weatherly',
     debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
     home: home,
   );
 }

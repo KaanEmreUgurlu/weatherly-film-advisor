@@ -1,105 +1,72 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:weatherly_film_advisor/models/city.dart';
+import 'package:weatherly_film_advisor/models/weather_info.dart';
 import 'package:weatherly_film_advisor/providers/weather_provider.dart';
-import 'package:weatherly_film_advisor/services/location_service.dart';
 import 'package:weatherly_film_advisor/services/weather_service.dart';
 
 import 'fakes.dart';
 
-const _izmir = City(
-  name: 'İzmir',
-  region: 'Türkiye',
-  latitude: 38.4,
-  longitude: 27.1,
-);
-
-class _BrokenStore extends InMemorySharedPreferencesStore {
-  _BrokenStore() : super.empty();
-
-  @override
-  Future<bool> setValue(String valueType, String key, Object value) =>
-      throw Exception('depolama yok');
-}
-
-class _NeverLocation extends LocationService {
-  final completer = Completer<Position>();
-  int calls = 0;
-
-  @override
-  Future<Position> getCurrentPosition() {
-    calls++;
-    return completer.future;
-  }
-}
-
-WeatherProvider _provider(LocationService location) => WeatherProvider(
-  locationService: location,
-  weatherService: WeatherService(
-    client: MockClient(
-      (_) async => jsonResponse({
-        'current': {'temperature_2m': 12.0, 'weather_code': 61, 'is_day': 1},
-      }),
-    ),
-  ),
-);
+http.Response _weather(double temperature) => jsonResponse({
+  'current': {'temperature_2m': temperature, 'weather_code': 61},
+});
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  test('a chosen city wins over a pending location request', () async {
-    final location = _NeverLocation();
-    final provider = _provider(location);
-    final pending = provider.loadWeather();
-    await pumpEventQueue();
-    expect(location.calls, 1);
-    await provider.selectCity(_izmir);
-    location.completer.completeError(const LocationServiceException('geç'));
-    await pending;
-    expect(provider.status, WeatherStatus.loaded);
-    expect(provider.locationName, 'İzmir');
-  });
-
-  test('the chosen city is remembered on the next start', () async {
-    await _provider(_NeverLocation()).selectCity(_izmir);
-    final location = _NeverLocation();
-    final provider = _provider(location);
-    await provider.loadWeather();
-    expect(location.calls, 0);
-    expect(provider.locationName, 'İzmir');
-  });
-
-  test('city search results are parsed', () async {
-    final service = WeatherService(
-      client: MockClient(
-        (_) async => jsonResponse({
-          'results': [
-            {
-              'name': 'Ankara',
-              'admin1': 'Ankara',
-              'country': 'Türkiye',
-              'latitude': 39.9,
-              'longitude': 32.8,
-            },
-          ],
+  test('weather of the chosen city is loaded', () async {
+    final provider = WeatherProvider(
+      WeatherService(
+        client: MockClient((request) async {
+          expect(request.url.queryParameters['latitude'], '38.4');
+          return _weather(9);
         }),
       ),
     );
-    final cities = await service.searchCities('ank');
-    expect(cities.single.name, 'Ankara');
-    expect(cities.single.region, 'Ankara, Türkiye');
+    await provider.selectCity(const City('İzmir', '', 38.4, 27.1));
+    expect(provider.weather?.temperature, 9);
+    expect(provider.weather?.condition, WeatherCondition.rain);
   });
 
-  test('weather still loads when the city cannot be saved', () async {
-    SharedPreferences.resetStatic();
-    SharedPreferencesStorePlatform.instance = _BrokenStore();
-    final provider = _provider(_NeverLocation());
-    await provider.selectCity(_izmir);
-    expect(provider.status, WeatherStatus.loaded);
+  test('a late answer for the previous city is ignored', () async {
+    final first = Completer<http.Response>();
+    final provider = WeatherProvider(
+      WeatherService(
+        client: MockClient(
+          (request) => request.url.queryParameters['latitude'] == '39.92'
+              ? first.future
+              : Future.value(_weather(20)),
+        ),
+      ),
+    );
+    final late = provider.load();
+    await provider.selectCity(const City('İzmir', '', 38.4, 27.1));
+    first.complete(_weather(1));
+    await late;
+    expect(provider.weather?.temperature, 20);
+  });
+
+  test('a failed request shows an error', () async {
+    final provider = WeatherProvider(
+      WeatherService(client: MockClient((_) async => http.Response('', 500))),
+    );
+    await provider.load();
+    expect(provider.weather, isNull);
+    expect(provider.error, isNotNull);
+  });
+
+  test('weather codes map to conditions', () {
+    const expected = {
+      0: WeatherCondition.clear,
+      3: WeatherCondition.cloudy,
+      45: WeatherCondition.fog,
+      82: WeatherCondition.rain,
+      75: WeatherCondition.snow,
+      95: WeatherCondition.storm,
+    };
+    expected.forEach(
+      (code, condition) => expect(WeatherCondition.fromCode(code), condition),
+    );
   });
 }

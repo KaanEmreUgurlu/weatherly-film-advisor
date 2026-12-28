@@ -1,4 +1,4 @@
-import '../core/config/api_config.dart';
+import '../core/api_config.dart';
 
 class Movie {
   final int id;
@@ -19,7 +19,11 @@ class Movie {
     required this.genreIds,
   });
 
-  String? get posterUrl => ApiConfig.imageUrl('w500', posterPath);
+  /// Afişin ara sunucudaki adresi; afiş yoksa null.
+  String? get posterUrl =>
+      posterPath == null ? null : '${ApiConfig.imageUrl}/w500$posterPath';
+
+  String get year => releaseDate.split('-').first;
 
   factory Movie.fromJson(Map<String, dynamic> json) {
     return Movie(

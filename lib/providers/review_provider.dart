@@ -1,69 +1,57 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/load_status.dart';
+import '../core/app_exception.dart';
+import '../models/movie.dart';
 import '../models/movie_review.dart';
-import '../services/data_exception.dart';
 import '../services/review_service.dart';
 
 /// Kullanıcının puan ve notları.
 class ReviewProvider extends ChangeNotifier {
   final ReviewService _service;
 
+  List<MovieReview> reviews = [];
+  bool loading = true;
+  String? error;
+
   ReviewProvider(this._service);
 
-  List<MovieReview> _reviews = [];
-  LoadStatus status = LoadStatus.loading;
-  String? errorMessage;
-  bool _disposed = false;
-
-  List<MovieReview> get reviews => List.unmodifiable(_reviews);
-
-  MovieReview? reviewOf(int movieId) =>
-      _reviews.where((r) => r.movie.id == movieId).firstOrNull;
+  MovieReview? reviewOf(Movie movie) =>
+      reviews.where((r) => r.movie.id == movie.id).firstOrNull;
 
   Future<void> load() async {
-    status = LoadStatus.loading;
-    errorMessage = null;
-    _notify();
+    loading = true;
+    error = null;
+    notifyListeners();
     try {
-      _reviews = await _service.fetchAll();
-      status = LoadStatus.loaded;
+      reviews = await _service.fetchAll();
     } catch (e) {
-      errorMessage = e.toString();
-      status = LoadStatus.error;
+      error = '$e';
     }
-    _notify();
+    loading = false;
+    notifyListeners();
   }
 
   /// Film daha önce puanlandıysa günceller, puanlanmadıysa ekler.
   Future<void> save(MovieReview review) async {
-    // Eski puan bilinmeden ekleme mi güncelleme mi gerektiği anlaşılamaz.
-    if (status != LoadStatus.loaded) await load();
-    if (status == LoadStatus.error) throw DataException(errorMessage!);
+    // Eski puanlar okunamadıysa ekleme mi güncelleme mi gerektiği bilinemez.
+    if (loading || error != null) await load();
+    if (error != null) throw AppException(error!);
 
-    final id = review.movie.id;
-    if (reviewOf(id) == null) {
+    if (reviewOf(review.movie) == null) {
       await _service.create(review);
     } else {
       await _service.update(review);
     }
-    _reviews = [review, ..._reviews.where((r) => r.movie.id != id)];
-    _notify();
+    reviews = [review, ..._others(review.movie)];
+    notifyListeners();
   }
 
-  Future<void> delete(int movieId) async {
-    await _service.delete(movieId);
-    _reviews = _reviews.where((r) => r.movie.id != movieId).toList();
-    _notify();
+  Future<void> delete(Movie movie) async {
+    await _service.delete(movie.id);
+    reviews = [..._others(movie)];
+    notifyListeners();
   }
 
-  void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
-  }
+  Iterable<MovieReview> _others(Movie movie) =>
+      reviews.where((r) => r.movie.id != movie.id);
 }

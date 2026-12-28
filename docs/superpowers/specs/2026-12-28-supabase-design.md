@@ -1,5 +1,10 @@
 # Weatherly: hesap, bulut kayıt ve ara sunucu tasarımı
 
+> **Güncelleme (28.12.2026):** Koda çalışmayı kolaylaştırmak için uygulama sadeleştirildi.
+> İzleneceklerim, geçmiş, cihaz konumu, fragman, oyuncular, platformlar, profil ekranı ve
+> şifre tekrarı alanı çıkarıldı. Aşağıda bunlardan söz eden yerler ilk sürümü anlatır.
+> Veritabanı ve ara sunucu değişmedi.
+
 ## Amaç
 
 Uygulamayı "İleri Mobil Programlama Dönem Sonu Projesi" kriterlerine uydurmak:

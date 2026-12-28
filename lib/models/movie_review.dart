@@ -2,8 +2,6 @@ import 'movie.dart';
 
 /// Kullanıcının bir filme verdiği puan ve not.
 class MovieReview {
-  static const maxRating = 10;
-
   final Movie movie;
   final int rating;
   final String note;
@@ -16,11 +14,11 @@ class MovieReview {
 
   factory MovieReview.fromJson(Map<String, dynamic> json) => MovieReview(
     movie: Movie.fromJson(json['movie'] as Map<String, dynamic>),
-    rating: (json['rating'] as num).toInt(),
-    note: (json['note'] as String?) ?? '',
+    rating: json['rating'] as int,
+    note: json['note'] as String,
   );
 
-  /// `movie_reviews` tablosundaki sütunlar. Kullanıcı kimliğini veritabanı
+  /// `movie_reviews` tablosunun sütunları. Kullanıcı kimliğini veritabanı
   /// oturumdan kendisi ekler.
   Map<String, dynamic> toJson() => {
     'movie_id': movie.id,

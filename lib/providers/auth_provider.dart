@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
@@ -8,74 +6,38 @@ import '../services/auth_service.dart';
 /// Oturum durumunu tutar; giriş ve çıkışta dinleyen ekranları günceller.
 class AuthProvider extends ChangeNotifier {
   final AuthService _service;
-  late final StreamSubscription<AppUser?> _subscription;
 
   AppUser? user;
   bool busy = false;
-  String? errorMessage;
+  String? error;
 
-  AuthProvider(this._service) {
-    user = _service.currentUser;
-    _subscription = _service.userChanges.listen(
-      _onUserChanged,
-      // Arka planda jeton yenilenemezse mevcut oturum ekranda kalır.
-      onError: (Object e) => debugPrint('Oturum güncellenemedi: $e'),
-    );
-  }
+  AuthProvider(this._service) : user = _service.currentUser;
 
-  bool get isSignedIn => user != null;
+  Future<void> signIn(String email, String password) =>
+      _run(() => _service.signIn(email.trim(), password));
 
-  Future<void> signIn({required String email, required String password}) =>
-      _run(() => _service.signIn(email: email.trim(), password: password));
+  Future<void> signUp(String name, String email, String password) =>
+      _run(() => _service.signUp(name.trim(), email.trim(), password));
 
-  Future<void> signUp({
-    required String name,
-    required String email,
-    required String password,
-  }) => _run(
-    () => _service.signUp(
-      name: name.trim(),
-      email: email.trim(),
-      password: password,
-    ),
-  );
-
-  Future<void> signOut() => _run(() async {
-    await _service.signOut();
-    // Bildirim gelmese bile ekran gerçek oturum durumunu göstersin.
-    _onUserChanged(_service.currentUser);
-  });
+  Future<void> signOut() => _run(_service.signOut);
 
   void clearError() {
-    if (errorMessage == null) return;
-    errorMessage = null;
+    error = null;
     notifyListeners();
   }
 
-  void _onUserChanged(AppUser? value) {
-    // Jeton yenilenince de haber gelir; kullanıcı aynıysa ekran değişmez.
-    if (value?.id == user?.id) return;
-    user = value;
-    notifyListeners();
-  }
-
+  /// İşlem sürerken `busy` olur; bitince kullanıcı servisten yeniden okunur.
   Future<void> _run(Future<void> Function() action) async {
-    if (busy) return;
     busy = true;
-    errorMessage = null;
+    error = null;
     notifyListeners();
     try {
       await action();
     } catch (e) {
-      errorMessage = e.toString();
+      error = '$e';
     }
+    user = _service.currentUser;
     busy = false;
     notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
   }
 }

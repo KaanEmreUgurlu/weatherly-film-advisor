@@ -24,42 +24,42 @@ ekranlara dokunmak gerekmez. Testlerde de gerçek servis yerine sahtesi verilebi
 
 ## 2. Dosyalar
 
+Yanında ⭐ olanlardan başla; projenin mantığı onlarda.
+
 ### Başlangıç
 - `main.dart`: Supabase'i başlatır, servisleri oluşturup uygulamaya verir.
-- `app.dart`: Oturum yoksa `AuthScreen`, varsa `RootScreen` gösterir. Kullanıcıya ait
+- ⭐ `app.dart`: Oturum yoksa `AuthScreen`, varsa `RootScreen` gösterir. Kullanıcıya ait
   provider'ları kullanıcı kimliğiyle (`ValueKey(userId)`) kurar; hesap değişince hepsi sıfırlanır.
 
 ### core
-- `api_config.dart`: Supabase adresi, herkese açık anahtar, görsel adresi üretimi.
-- `app_theme.dart`: Açık ve koyu tema, havaya göre renkler.
+- `api_config.dart`: Supabase adresi, herkese açık anahtar, ara sunucu adresleri.
+- `app_theme.dart`: Açık ve koyu tema.
 - `validators.dart`: Form kontrolleri. Uygunsa `null`, değilse hata mesajı döner.
-- `run_action.dart`: Bir işlemi çalıştırır, hata olursa SnackBar gösterir.
+- `app_exception.dart`: Kullanıcıya gösterilecek hata sınıfı ve veritabanı hatalarını çeviren `guardData`.
+- `get_json.dart`: İki REST API'nin ortak GET isteği.
 
 ### models
-- `movie.dart`, `movie_detail.dart`: Liste için kısa, detay ekranı için geniş film bilgisi.
-- `movie_review.dart`: Film + puan + not.
-- `app_user.dart`, `city.dart`, `weather_info.dart`, `questionnaire_answers.dart`.
-- `library_list.dart`: Üç listenin enum'u. `load_status.dart`: yükleniyor / yüklendi / hata.
+- `movie.dart`: Film. `movie_review.dart`: Film + puan + not.
+- `answers.dart`: Üç sorunun seçenekleri. `genre.dart`: TMDB tür numaraları.
+- `weather_info.dart`, `city.dart`, `app_user.dart`.
 
 ### services
 - `auth_service.dart`: Kayıt, giriş, çıkış; hata kodlarını Türkçeye çevirir.
-- `library_service.dart`: `saved_movies` tablosu. `review_service.dart`: `movie_reviews` tablosu.
-- `data_exception.dart`: Veritabanı hatalarını anlaşılır mesaja çevirir (`guardData`).
-- `tmdb_service.dart`: Filmleri ara sunucudan ister.
-- `weather_service.dart`, `location_service.dart`: Hava durumu, şehir arama, konum.
-- `recommendation_engine.dart`: Cevapları ve havayı film sorgusuna çevirir. İnternete çıkmaz.
+- ⭐ `review_service.dart`: `movie_reviews` tablosunda ekleme, okuma, güncelleme, silme.
+- `favorite_service.dart`: `saved_movies` tablosunda favoriler.
+- `tmdb_service.dart`: Filmleri ara sunucudan ister. `weather_service.dart`: Hava ve şehir arama.
+- ⭐ `recommendation_query.dart`: Cevapları ve havayı film aramasına çevirir, filmleri sıralar.
 
 ### providers
-- `auth_provider.dart`: Kullanıcı kim, işlem sürüyor mu, hata var mı.
-- `weather_provider.dart`: Hava durumu ve seçili şehir.
-- `recommendation_provider.dart`: Üç sorunun cevapları, öneriler, sayfalama.
-- `library_provider.dart`: Üç liste. `review_provider.dart`: Puanlar ve notlar.
+- ⭐ `auth_provider.dart`: Kullanıcı kim, işlem sürüyor mu, hata var mı.
+- `weather_provider.dart`: Seçili şehir ve hava.
+- `favorite_provider.dart`: Favoriler. ⭐ `review_provider.dart`: Puanlar ve notlar.
 
 ### screens ve widgets
-- `auth_screen`, `root_screen` (alt menü), `home_screen` (sorular), `recommendation_screen`,
-  `movie_detail_screen`, `library_screen`, `profile_screen`.
-- `review_sheet` (puan formu), `password_field`, `error_view`, `movie_grid`, `movie_grid_card`,
-  `review_card`, `question_step`, `weather_card`, `city_search_sheet`, `content_width`.
+- ⭐ `auth_screen` (giriş/kayıt), `root_screen` (alt menü), ⭐ `home_screen` (sorular),
+  `recommendation_screen`, `movie_detail_screen`, `library_screen`.
+- ⭐ `review_sheet` (puan formu), `question`, `weather_card`, `city_search_sheet`,
+  `movie_grid`, `poster`, `error_view`, `content_width`.
 
 ### supabase
 - `migrations/...sql`: İki tablo ve erişim kuralları.
@@ -71,24 +71,27 @@ ekranlara dokunmak gerekmez. Testlerde de gerçek servis yerine sahtesi verilebi
 1. `AuthScreen._submit()` formu doğrular (`_formKey.currentState!.validate()`).
 2. `AuthProvider.signIn()` → `AuthService.signIn()` → Supabase.
 3. Supabase bir jeton (JWT) döner; paket bunu cihazda saklar.
-4. `userChanges` akışı yeni kullanıcıyı bildirir, `AuthProvider` `notifyListeners()` çağırır.
+4. `AuthProvider` yeni kullanıcıyı servisten okur ve `notifyListeners()` çağırır.
 5. `app.dart` içindeki `Selector` kullanıcı kimliğinin değiştiğini görür, ana ekranı açar.
 
 Bu yüzden girişten sonra elle sayfa değiştirme (`Navigator.push`) yoktur.
 
 ### Öneri
-1. `HomeScreen` üç cevabı `RecommendationProvider`'a yazar.
-2. `RecommendationEngine.buildQuery()` sorguyu üretir: seçilen tür **zorunlu**; ruh hali
-   (2 puan), hava (1 puan) ve kiminle izlendiği (1 puan) **sıralamayı** etkiler.
-3. `TmdbService.discoverMovies()` ara sunucuya sorar, o da TMDB'ye.
-4. `_ranked()` filmleri puana göre sıralar.
+1. `HomeScreen` cevapları kendi içinde `setState` ile tutar. Üçüncü cevapta bir
+   `RecommendationQuery` oluşturup `RecommendationScreen(query: query)` ile **gönderir**.
+2. `RecommendationScreen` açılınca `TmdbService.fetchRecommendations(query)` çağrılır.
+   Servis ara sunucuya, o da TMDB'ye sorar.
+3. `query.rank()` filmleri sıralar: seçilen tür **zorunlu**; ruh hali 2, hava 1, kiminle
+   izlendiği 1 puan verir ve yalnızca **sıralamayı** etkiler.
+4. `FutureBuilder` yükleniyor, hata veya film listesini gösterir.
 
 Örnek: Yağmur + hüzünlü + komedi → komediler gelir; aynı zamanda dram olanlar 3 puanla başa geçer.
 
 ### Favoriye ekleme
-1. `LibraryProvider.toggle()` listeyi **hemen** değiştirir, ekran beklemez.
-2. `LibraryService.save()` veritabanına yazar.
-3. Yazma başarısızsa eski liste geri konur ve hata gösterilir.
+1. Kalp düğmesi `FavoriteProvider.toggle(movie)` çağırır.
+2. `FavoriteService.add()` veritabanına yazar.
+3. Yazma başarılıysa liste güncellenir ve `notifyListeners()` ile kalp dolar. Başarısızsa
+   liste değişmez, ekranın altında hata mesajı çıkar.
 
 ### Puan verme
 1. Detay ekranı filmi `showReviewSheet(context, movie)` ile forma **gönderir**.
@@ -100,24 +103,24 @@ Bu yüzden girişten sonra elle sayfa değiştirme (`Navigator.push`) yoktur.
 | Kriter | Yer |
 |---|---|
 | Model sınıfları, OOP | `models/`, servis ve provider sınıfları |
-| Yeniden kullanılabilir bileşen | `widgets/` (`ErrorView`, `PasswordField`, `ReviewCard`) |
+| Yeniden kullanılabilir bileşen | `widgets/` (`ErrorView`, `Question`, `MovieGrid`) |
 | State yönetimi | `providers/` + `ChangeNotifier` |
-| Callback | `QuestionStep`, `MovieGridCard.onTap`, `ErrorView.onRetry` |
-| Ekrana veri gönderme | `MovieDetailScreen(movie: movie)` |
-| Ekrandan veri alma | `showReviewSheet`, çıkış onayı diyaloğu |
+| Callback | `Question.onSelected`, `ErrorView.onRetry` |
+| Ekrana veri gönderme | `RecommendationScreen(query: query)`, `MovieDetailScreen(movie: movie)` |
+| Ekrandan veri alma | `showReviewSheet`, `showCitySearch` |
 | Form ve doğrulama | `auth_screen.dart`, `review_sheet.dart`, `validators.dart` |
 | Kimlik doğrulama | `auth_service.dart`, `auth_provider.dart` |
 | Yetkilendirme | SQL dosyasındaki RLS kuralları, `functions/tmdb` içindeki `isSignedIn` |
 | Create / Read / Update / Delete | `review_service.dart` içindeki dört metot |
-| Hata yönetimi | `guardData`, `AuthService._guard`, `ErrorView`, `runAction` |
-| REST API | `tmdb_service.dart`, `weather_service.dart` |
+| Hata yönetimi | `AppException`, `guardData`, `getJson`, `ErrorView` |
+| REST API | `get_json.dart`, `tmdb_service.dart`, `weather_service.dart` |
 
 ## 5. Sorulabilecek sorular
 
 **Neden Provider kullandın, `setState` yetmez miydi?**
-`setState` yalnızca kendi widget'ını yeniler. Favoriler hem detay hem liste hem profil
-ekranında gerekiyor; Provider aynı veriyi hepsine verir. Yalnızca bir widget'ı ilgilendiren
-durumlarda (şifreyi göster/gizle) yine `setState` kullandım.
+`setState` yalnızca kendi widget'ını yeniler. Favoriler hem detay hem liste ekranında
+gerekiyor; Provider aynı veriyi ikisine de verir. Yalnızca bir ekranı ilgilendiren
+durumlarda (üç sorunun cevapları) `setState` kullandım.
 
 **`context.watch` ile `context.read` farkı nedir?**
 `watch` dinler, veri değişince ekran yeniden çizilir. `read` bir kez okur; düğmeye basınca
@@ -168,19 +171,23 @@ vermez. Gizli olan TMDB anahtarı uygulamada yoktur, sunucuda durur.
 filmlerin yine de gelmesini sağlamak.
 
 **`upsert` nedir?**
-Satır yoksa ekler, varsa günceller. Aynı film geçmişte iki kez görünmesin diye kullandım.
+Satır yoksa ekler, varsa üzerine yazar. Aynı film favorilere iki kez eklenmesin diye kullandım.
 
 **Neden film bilgisini `jsonb` olarak sakladın?**
 Listeyi göstermek için her filmi yeniden TMDB'ye sormamak için. Dezavantajı, TMDB'deki
-bir değişikliğin kayıtlı filme yansımamasıdır; detay ekranı güncel bilgiyi çeker.
+bir değişikliğin (örneğin puanın) kayıtlı filme yansımamasıdır.
 
 **İnternet yoksa ne olur?**
-Servis 15 saniye sonra vazgeçer ve anlaşılır bir hata fırlatır. Provider durumu `error`
-yapar, ekranda mesaj ve "Tekrar dene" düğmesi görünür.
+İstek en geç 15 saniyede vazgeçer ve `AppException` fırlatılır. Provider mesajı `error`
+içine yazar, ekranda mesaj ve "Tekrar dene" düğmesi görünür.
 
-**`_request` sayacı ne işe yarıyor?**
-Kullanıcı hızlıca şehir değiştirirse eski isteğin cevabı geç gelebilir. Her istek numara
-alır; numarası eskiyen cevap yok sayılır.
+**`WeatherProvider.load` içindeki `requested != city` kontrolü neden var?**
+Kullanıcı hızlıca şehir değiştirirse eski şehrin cevabı sonradan gelebilir. Şehir artık
+aynı değilse o cevap yok sayılır.
+
+**`saved_movies` tablosunda neden `list` sütunu var?**
+Aynı tabloda birden çok liste tutulabilsin diye. Şu an yalnızca `favorites` kullanılıyor;
+"izleneceklerim" gibi bir liste eklemek için yeni tablo gerekmez.
 
 **Farklı ekran boyutlarına nasıl uyuyor?**
 `ContentWidth` geniş ekranda içeriği ortalar, film ızgarası genişliğe göre sütun sayısını
@@ -191,10 +198,10 @@ kendisi belirler. Testler 360 ve 1600 piksel genişlikte çalışıyor.
 | İstek | Nerede |
 |---|---|
 | Tema rengi | `app_theme.dart` → `_seed` |
-| En kısa şifre uzunluğu | `validators.dart` → `minPasswordLength` |
-| Yeni ruh hali | `questionnaire_answers.dart` (enum) + `recommendation_engine.dart` (`_moodGenres`) |
-| Yağmurda önerilen türler | `recommendation_engine.dart` → `_weatherGenres` |
-| Geçmişte tutulan film sayısı | `library_list.dart` → `history(limit: 50)` |
+| En kısa şifre uzunluğu | `validators.dart` → `newPassword` |
+| Yeni ruh hali veya film türü | `answers.dart` → `Mood`, `GenreChoice` |
+| Yağmurda önerilen türler | `weather_info.dart` → `WeatherCondition.rain` |
+| Açılıştaki şehir | `weather_provider.dart` → `city` |
 | Menüye yeni sekme | `root_screen.dart` |
 
 Bunlardan ikisini sınavdan önce kendin yapıp geri al; en iyi çalışma budur.
