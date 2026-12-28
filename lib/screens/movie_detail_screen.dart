@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/utils/run_action.dart';
+import '../models/library_list.dart';
 import '../models/movie.dart';
 import '../models/movie_detail.dart';
 import '../providers/library_provider.dart';
+import '../providers/review_provider.dart';
 import '../services/tmdb_service.dart';
 import '../widgets/content_width.dart';
+import '../widgets/error_view.dart';
+import '../widgets/review_card.dart';
+import '../widgets/review_sheet.dart';
 
 class MovieDetailScreen extends StatefulWidget {
   final Movie movie;
@@ -25,19 +31,37 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     super.initState();
     _load();
     final library = context.read<LibraryProvider>();
-    Future.microtask(() => library.addToHistory(widget.movie));
+    Future.microtask(() async {
+      try {
+        await library.addToHistory(widget.movie);
+      } catch (e) {
+        // Geçmişe yazılamaması filmi görmeye engel değildir.
+        debugPrint('Geçmişe eklenemedi: $e');
+      }
+    });
   }
 
   void _load() {
     _future = context.read<TmdbService>().getMovieDetail(widget.movie.id);
   }
 
+  /// Formu açar ve formdan dönen mesajı gösterir.
+  Future<void> _review() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = await showReviewSheet(context, widget.movie);
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   Future<void> _open(String url) async {
     final messenger = ScaffoldMessenger.of(context);
     var opened = false;
     try {
-      opened =
-          await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {}
     if (!opened) {
       messenger.showSnackBar(
@@ -57,21 +81,9 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('${snapshot.error}', textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => setState(_load),
-                      child: const Text('Tekrar dene'),
-                    ),
-                  ],
-                ),
-              ),
+            return ErrorView(
+              message: '${snapshot.error}',
+              onRetry: () => setState(_load),
             );
           }
           return SingleChildScrollView(
@@ -90,15 +102,15 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     Widget heading(String title) => Padding(
-          padding: const EdgeInsets.only(top: 24, bottom: 8),
-          child: Text(title, style: text.titleMedium),
-        );
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      child: Text(title, style: text.titleMedium),
+    );
     Widget posterPlaceholder() => Container(
-          width: 120,
-          height: 180,
-          color: colors.surfaceContainerHighest,
-          child: const Icon(Icons.movie_outlined, size: 40),
-        );
+      width: 120,
+      height: 180,
+      color: colors.surfaceContainerHighest,
+      child: const Icon(Icons.movie_outlined, size: 40),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,9 +152,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                 children: [
                   Text(detail.title, style: text.headlineSmall),
                   if (detail.tagline.isNotEmpty)
-                    Text(detail.tagline,
-                        style: text.bodyMedium
-                            ?.copyWith(fontStyle: FontStyle.italic)),
+                    Text(
+                      detail.tagline,
+                      style: text.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 12,
@@ -178,6 +193,8 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         ),
         const SizedBox(height: 16),
         _buildActions(context, detail),
+        const SizedBox(height: 16),
+        _buildReview(context),
         heading('Konu'),
         Text(
           detail.overview.isNotEmpty
@@ -209,16 +226,20 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                             : null,
                       ),
                       const SizedBox(height: 6),
-                      Text(member.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: text.labelLarge),
-                      Text(member.character,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: text.bodySmall),
+                      Text(
+                        member.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: text.labelLarge,
+                      ),
+                      Text(
+                        member.character,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall,
+                      ),
                     ],
                   ),
                 );
@@ -230,6 +251,18 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         ..._buildWatch(detail.watch, text),
       ],
     );
+  }
+
+  Widget _buildReview(BuildContext context) {
+    final review = context.watch<ReviewProvider>().reviewOf(widget.movie.id);
+    if (review == null) {
+      return OutlinedButton.icon(
+        onPressed: _review,
+        icon: const Icon(Icons.star_border),
+        label: const Text('Puanla ve not ekle'),
+      );
+    }
+    return ReviewCard(review: review, onTap: _review);
   }
 
   Widget _buildActions(BuildContext context, MovieDetail detail) {
@@ -253,16 +286,20 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
           showCheckmark: false,
           selected: favorite,
           label: const Text('Favori'),
-          onSelected: (_) =>
-              library.toggle(LibraryList.favorites, widget.movie),
+          onSelected: (_) => runAction(
+            context,
+            () => library.toggle(LibraryList.favorites, widget.movie),
+          ),
         ),
         FilterChip(
           avatar: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
           showCheckmark: false,
           selected: saved,
           label: const Text('İzleneceklerim'),
-          onSelected: (_) =>
-              library.toggle(LibraryList.watchlist, widget.movie),
+          onSelected: (_) => runAction(
+            context,
+            () => library.toggle(LibraryList.watchlist, widget.movie),
+          ),
         ),
       ],
     );

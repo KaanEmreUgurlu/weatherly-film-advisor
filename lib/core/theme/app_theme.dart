@@ -12,12 +12,23 @@ class AppTheme {
   static ThemeData get dark => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final scheme =
-        ColorScheme.fromSeed(seedColor: _seed, brightness: brightness);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: _seed,
+      brightness: brightness,
+    );
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     return base.copyWith(
-      appBarTheme:
-          const AppBarTheme(centerTitle: false, scrolledUnderElevation: 0),
+      appBarTheme: const AppBarTheme(
+        centerTitle: false,
+        scrolledUnderElevation: 0,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surfaceContainerHigh,
+        border: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
@@ -27,10 +38,12 @@ class AppTheme {
         ),
       ),
       textTheme: base.textTheme.copyWith(
-        headlineSmall:
-            base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-        titleLarge:
-            base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        headlineSmall: base.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+        titleLarge: base.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -45,9 +58,9 @@ class AppTheme {
       return switch (condition) {
         WeatherCondition.clear => const [Color(0xFF0F1B4C), Color(0xFF3A2E6E)],
         WeatherCondition.thunderstorm => const [
-            Color(0xFF17122B),
-            Color(0xFF3C2A55)
-          ],
+          Color(0xFF17122B),
+          Color(0xFF3C2A55),
+        ],
         _ => const [Color(0xFF151C2E), Color(0xFF34415C)],
       };
     }
@@ -58,9 +71,9 @@ class AppTheme {
       WeatherCondition.rain => const [Color(0xFF1E3A5F), Color(0xFF3F6C8C)],
       WeatherCondition.snow => const [Color(0xFF3C6E91), Color(0xFF6C8FB0)],
       WeatherCondition.thunderstorm => const [
-          Color(0xFF2B2350),
-          Color(0xFF575081)
-        ],
+        Color(0xFF2B2350),
+        Color(0xFF575081),
+      ],
     };
   }
 }

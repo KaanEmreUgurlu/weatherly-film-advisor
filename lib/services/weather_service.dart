@@ -24,12 +24,14 @@ class WeatherService {
     required double latitude,
     required double longitude,
   }) async {
-    final json = await _get(Uri.https('api.open-meteo.com', '/v1/forecast', {
-      'latitude': latitude.toStringAsFixed(4),
-      'longitude': longitude.toStringAsFixed(4),
-      'current': 'temperature_2m,weather_code,is_day',
-      'timezone': 'auto',
-    }));
+    final json = await _get(
+      Uri.https('api.open-meteo.com', '/v1/forecast', {
+        'latitude': latitude.toStringAsFixed(4),
+        'longitude': longitude.toStringAsFixed(4),
+        'current': 'temperature_2m,weather_code,is_day',
+        'timezone': 'auto',
+      }),
+    );
     return WeatherInfo.fromOpenMeteoJson(json);
   }
 

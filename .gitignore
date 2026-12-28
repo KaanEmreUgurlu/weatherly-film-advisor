@@ -44,5 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# API keys - kendi TMDB anahtarını .env dosyasına yaz, commit etme
+# Gizli anahtarlar
 .env

@@ -12,7 +12,7 @@ class RecommendationProvider extends ChangeNotifier {
   final TmdbService _tmdbService;
 
   RecommendationProvider({required TmdbService tmdbService})
-      : _tmdbService = tmdbService;
+    : _tmdbService = tmdbService;
 
   static const questionCount = 3;
 
@@ -33,8 +33,6 @@ class RecommendationProvider extends ChangeNotifier {
   int _page = 0;
   int _totalPages = 0;
   int _request = 0;
-
-  bool get isDemo => _tmdbService.isDemo;
 
   bool get hasMore => _page < _totalPages;
 

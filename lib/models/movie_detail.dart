@@ -1,3 +1,5 @@
+import '../core/config/api_config.dart';
+
 class CastMember {
   final String name;
   final String character;
@@ -9,9 +11,7 @@ class CastMember {
     this.profilePath,
   });
 
-  String? get profileUrl => profilePath == null
-      ? null
-      : 'https://image.tmdb.org/t/p/w185$profilePath';
+  String? get profileUrl => ApiConfig.imageUrl('w185', profilePath);
 }
 
 /// Türkiye'de filmin izlenebileceği platformlar (kaynak: JustWatch).
@@ -75,12 +75,9 @@ class MovieDetail {
     this.watch = const WatchOptions(),
   });
 
-  String? get posterUrl =>
-      posterPath == null ? null : 'https://image.tmdb.org/t/p/w500$posterPath';
+  String? get posterUrl => ApiConfig.imageUrl('w500', posterPath);
 
-  String? get backdropUrl => backdropPath == null
-      ? null
-      : 'https://image.tmdb.org/t/p/w780$backdropPath';
+  String? get backdropUrl => ApiConfig.imageUrl('w780', backdropPath);
 
   factory MovieDetail.fromJson(Map<String, dynamic> json) {
     return MovieDetail(
@@ -97,20 +94,24 @@ class MovieDetail {
           .toList(),
       tagline: (json['tagline'] as String?) ?? '',
       trailerUrl: _trailerUrl(json['videos'] as Map<String, dynamic>?),
-      cast: (((json['credits'] as Map<String, dynamic>?)?['cast']
-                  as List<dynamic>?) ??
-              [])
-          .take(12)
-          .map((e) => e as Map<String, dynamic>)
-          .map((e) => CastMember(
-                name: (e['name'] as String?) ?? '',
-                character: (e['character'] as String?) ?? '',
-                profilePath: e['profile_path'] as String?,
-              ))
-          .toList(),
+      cast:
+          (((json['credits'] as Map<String, dynamic>?)?['cast']
+                      as List<dynamic>?) ??
+                  [])
+              .take(12)
+              .map((e) => e as Map<String, dynamic>)
+              .map(
+                (e) => CastMember(
+                  name: (e['name'] as String?) ?? '',
+                  character: (e['character'] as String?) ?? '',
+                  profilePath: e['profile_path'] as String?,
+                ),
+              )
+              .toList(),
       watch: WatchOptions.fromJson(
         ((json['watch/providers'] as Map<String, dynamic>?)?['results']
-            as Map<String, dynamic>?)?['TR'] as Map<String, dynamic>?,
+                as Map<String, dynamic>?)?['TR']
+            as Map<String, dynamic>?,
       ),
     );
   }

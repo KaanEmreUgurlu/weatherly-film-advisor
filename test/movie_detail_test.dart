@@ -10,25 +10,25 @@ void main() {
         'results': [
           {'site': 'YouTube', 'type': 'Teaser', 'key': 'teaser'},
           {'site': 'YouTube', 'type': 'Trailer', 'key': 'abc'},
-        ]
+        ],
       },
       'credits': {
         'cast': [
-          {'name': 'Oyuncu', 'character': 'Rol', 'profile_path': null}
-        ]
+          {'name': 'Oyuncu', 'character': 'Rol', 'profile_path': null},
+        ],
       },
       'watch/providers': {
         'results': {
           'TR': {
             'link': 'https://example.com/izle',
             'flatrate': [
-              {'provider_name': 'Servis A'}
+              {'provider_name': 'Servis A'},
             ],
             'rent': [
-              {'provider_name': 'Servis B'}
+              {'provider_name': 'Servis B'},
             ],
-          }
-        }
+          },
+        },
       },
     });
 

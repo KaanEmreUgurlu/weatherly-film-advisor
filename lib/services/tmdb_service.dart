@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import '../core/config/api_config.dart';
 import '../models/movie.dart';
 import '../models/movie_detail.dart';
-import 'demo_movies.dart';
 import 'recommendation_engine.dart';
 
 class TmdbServiceException implements Exception {
@@ -23,30 +22,23 @@ class MoviePage {
   const MoviePage({required this.movies, required this.totalPages});
 }
 
-/// TMDB (The Movie Database) API istemcisi.
+/// Film verisini TMDB'den (The Movie Database) getirir.
 ///
-/// API anahtarı yoksa uygulama örnek (kurgusal) verilerle "demo modu"nda
-/// çalışır, bkz. README.md.
+/// İstekler doğrudan TMDB'ye değil, Supabase'deki ara sunucuya gider. TMDB
+/// anahtarını ara sunucu ekler; o da yalnızca giriş yapmış kullanıcıya yanıt
+/// verdiği için her istekte oturum jetonu gönderilir.
 class TmdbService {
-  static const _baseUrl = 'https://api.themoviedb.org/3';
-
   final http.Client _client;
-  final String? _apiKey;
+  final String? Function() _accessToken;
 
-  TmdbService({http.Client? client, String? apiKey})
-      : _client = client ?? http.Client(),
-        _apiKey = apiKey;
-
-  String get _key => _apiKey ?? ApiConfig.tmdbApiKey;
-
-  bool get isDemo => _key.isEmpty;
+  TmdbService({http.Client? client, required String? Function() accessToken})
+    : _client = client ?? http.Client(),
+      _accessToken = accessToken;
 
   Future<MoviePage> discoverMovies({
     required RecommendationQuery query,
     int page = 1,
   }) async {
-    if (isDemo) return DemoMovies.discover(query, page);
-
     final json = await _get('/discover/movie', {
       'sort_by': 'popularity.desc',
       'include_adult': 'false',
@@ -66,8 +58,6 @@ class TmdbService {
   }
 
   Future<MovieDetail> getMovieDetail(int movieId) async {
-    if (isDemo) return DemoMovies.detail(movieId);
-
     final json = await _get('/movie/$movieId', {
       'append_to_response': 'videos,credits,watch/providers',
       'include_video_language': 'tr,en,null',
@@ -79,29 +69,35 @@ class TmdbService {
     String path,
     Map<String, String> parameters,
   ) async {
-    final uri = Uri.parse('$_baseUrl$path').replace(queryParameters: {
-      'api_key': _key,
-      'language': 'tr-TR',
-      ...parameters,
-    });
+    final uri = Uri.parse(
+      '${ApiConfig.tmdbUrl}$path',
+    ).replace(queryParameters: {'language': 'tr-TR', ...parameters});
 
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(const Duration(seconds: 15));
+      response = await _client
+          .get(
+            uri,
+            headers: {
+              'apikey': ApiConfig.supabaseKey,
+              'Authorization': 'Bearer ${_accessToken() ?? ''}',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
     } catch (_) {
       throw const TmdbServiceException(
-        'TMDB servisine ulaşılamadı. İnternet bağlantını kontrol et.',
+        'Film servisine ulaşılamadı. İnternet bağlantını kontrol et.',
       );
     }
 
     if (response.statusCode == 401) {
       throw const TmdbServiceException(
-        'TMDB API anahtarı geçersiz. .env dosyasındaki TMDB_API_KEY değerini kontrol et.',
+        'Oturumun sona ermiş. Çıkış yapıp yeniden giriş yap.',
       );
     }
     if (response.statusCode != 200) {
       throw TmdbServiceException(
-        'TMDB servisi hata döndürdü (${response.statusCode}).',
+        'Film servisi hata döndürdü (${response.statusCode}).',
       );
     }
     return jsonDecode(response.body) as Map<String, dynamic>;

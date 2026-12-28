@@ -12,8 +12,12 @@ import 'package:weatherly_film_advisor/services/weather_service.dart';
 
 import 'fakes.dart';
 
-const _izmir =
-    City(name: 'İzmir', region: 'Türkiye', latitude: 38.4, longitude: 27.1);
+const _izmir = City(
+  name: 'İzmir',
+  region: 'Türkiye',
+  latitude: 38.4,
+  longitude: 27.1,
+);
 
 class _BrokenStore extends InMemorySharedPreferencesStore {
   _BrokenStore() : super.empty();
@@ -35,17 +39,15 @@ class _NeverLocation extends LocationService {
 }
 
 WeatherProvider _provider(LocationService location) => WeatherProvider(
-      locationService: location,
-      weatherService: WeatherService(
-        client: MockClient((_) async => jsonResponse({
-              'current': {
-                'temperature_2m': 12.0,
-                'weather_code': 61,
-                'is_day': 1,
-              }
-            })),
-      ),
-    );
+  locationService: location,
+  weatherService: WeatherService(
+    client: MockClient(
+      (_) async => jsonResponse({
+        'current': {'temperature_2m': 12.0, 'weather_code': 61, 'is_day': 1},
+      }),
+    ),
+  ),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -74,17 +76,19 @@ void main() {
 
   test('city search results are parsed', () async {
     final service = WeatherService(
-      client: MockClient((_) async => jsonResponse({
-            'results': [
-              {
-                'name': 'Ankara',
-                'admin1': 'Ankara',
-                'country': 'Türkiye',
-                'latitude': 39.9,
-                'longitude': 32.8,
-              }
-            ]
-          })),
+      client: MockClient(
+        (_) async => jsonResponse({
+          'results': [
+            {
+              'name': 'Ankara',
+              'admin1': 'Ankara',
+              'country': 'Türkiye',
+              'latitude': 39.9,
+              'longitude': 32.8,
+            },
+          ],
+        }),
+      ),
     );
     final cities = await service.searchCities('ank');
     expect(cities.single.name, 'Ankara');

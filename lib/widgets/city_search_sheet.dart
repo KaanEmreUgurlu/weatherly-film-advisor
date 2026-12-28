@@ -81,7 +81,6 @@ class _CitySearchSheetState extends State<_CitySearchSheet> {
               decoration: const InputDecoration(
                 labelText: 'Şehir ara',
                 prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
               ),
             ),
             if (_message != null)

@@ -1,0 +1,8 @@
+project_id = "weatherly"
+
+# Bu işlevler yetki kontrolünü kendi kodlarında yapar.
+[functions.tmdb]
+verify_jwt = false
+
+[functions.tmdb-image]
+verify_jwt = false

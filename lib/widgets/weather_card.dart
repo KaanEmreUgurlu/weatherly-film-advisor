@@ -12,8 +12,9 @@ class WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weather =
-        provider.status == WeatherStatus.loaded ? provider.weather : null;
+    final weather = provider.status == WeatherStatus.loaded
+        ? provider.weather
+        : null;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 500),
@@ -25,7 +26,9 @@ class WeatherCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: AppTheme.weatherGradient(
-              weather?.condition, weather?.isDay ?? true),
+            weather?.condition,
+            weather?.isDay ?? true,
+          ),
         ),
       ),
       child: DefaultTextStyle.merge(
@@ -39,11 +42,17 @@ class WeatherCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _action(Icons.location_city, 'Şehir seç',
-                    () => showCitySearch(context)),
+                _action(
+                  Icons.location_city,
+                  'Şehir seç',
+                  () => showCitySearch(context),
+                ),
                 if (provider.city != null)
-                  _action(Icons.my_location, 'Konumumu kullan',
-                      provider.useDeviceLocation),
+                  _action(
+                    Icons.my_location,
+                    'Konumumu kullan',
+                    provider.useDeviceLocation,
+                  ),
                 if (provider.status == WeatherStatus.error)
                   _action(Icons.refresh, 'Tekrar dene', provider.loadWeather),
               ],
@@ -79,7 +88,9 @@ class WeatherCard extends StatelessWidget {
                 Text(
                   '${weather.temperatureC.round()}°C · ${weather.condition.label}',
                   style: const TextStyle(
-                      fontSize: 26, fontWeight: FontWeight.w700),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(provider.locationName),
@@ -107,8 +118,10 @@ class WeatherCard extends StatelessWidget {
         SizedBox(
           width: 24,
           height: 24,
-          child:
-              CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
         ),
         SizedBox(width: 16),
         Expanded(child: Text('Bugünkü hava durumu alınıyor...')),

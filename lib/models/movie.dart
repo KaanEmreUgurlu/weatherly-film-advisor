@@ -1,3 +1,5 @@
+import '../core/config/api_config.dart';
+
 class Movie {
   final int id;
   final String title;
@@ -17,8 +19,7 @@ class Movie {
     required this.genreIds,
   });
 
-  String? get posterUrl =>
-      posterPath == null ? null : 'https://image.tmdb.org/t/p/w500$posterPath';
+  String? get posterUrl => ApiConfig.imageUrl('w500', posterPath);
 
   factory Movie.fromJson(Map<String, dynamic> json) {
     return Movie(
@@ -34,14 +35,14 @@ class Movie {
     );
   }
 
-  /// TMDB yanıtıyla aynı biçim; yerel listelerde saklamak için.
+  /// TMDB yanıtıyla aynı biçim; veritabanında saklamak için.
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'overview': overview,
-        'poster_path': posterPath,
-        'vote_average': voteAverage,
-        'release_date': releaseDate,
-        'genre_ids': genreIds,
-      };
+    'id': id,
+    'title': title,
+    'overview': overview,
+    'poster_path': posterPath,
+    'vote_average': voteAverage,
+    'release_date': releaseDate,
+    'genre_ids': genreIds,
+  };
 }

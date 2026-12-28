@@ -50,11 +50,15 @@ class QuestionStep<T> extends StatelessWidget {
                         onTap: () => onSelected(option),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 18),
+                            horizontal: 8,
+                            vertical: 18,
+                          ),
                           child: Column(
                             children: [
-                              Text(emojiOf(option),
-                                  style: const TextStyle(fontSize: 30)),
+                              Text(
+                                emojiOf(option),
+                                style: const TextStyle(fontSize: 30),
+                              ),
                               const SizedBox(height: 8),
                               Text(
                                 labelOf(option),

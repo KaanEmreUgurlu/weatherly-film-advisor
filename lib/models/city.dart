@@ -12,11 +12,12 @@ class City {
   });
 
   factory City.fromJson(Map<String, dynamic> json) {
-    final region = json['region'] as String? ??
-        [json['admin1'], json['country']]
-            .whereType<String>()
-            .where((e) => e.isNotEmpty)
-            .join(', ');
+    final region =
+        json['region'] as String? ??
+        [
+          json['admin1'],
+          json['country'],
+        ].whereType<String>().where((e) => e.isNotEmpty).join(', ');
     return City(
       name: json['name'] as String,
       region: region,
@@ -26,9 +27,9 @@ class City {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'region': region,
-        'latitude': latitude,
-        'longitude': longitude,
-      };
+    'name': name,
+    'region': region,
+    'latitude': latitude,
+    'longitude': longitude,
+  };
 }

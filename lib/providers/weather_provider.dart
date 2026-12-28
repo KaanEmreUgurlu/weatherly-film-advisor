@@ -19,8 +19,8 @@ class WeatherProvider extends ChangeNotifier {
   WeatherProvider({
     required LocationService locationService,
     required WeatherService weatherService,
-  })  : _locationService = locationService,
-        _weatherService = weatherService;
+  }) : _locationService = locationService,
+       _weatherService = weatherService;
 
   WeatherStatus status = WeatherStatus.idle;
   WeatherInfo? weather;

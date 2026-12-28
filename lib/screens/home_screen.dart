@@ -31,9 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (weather == null || !recommendations.hasAllAnswers) return;
 
     recommendations.fetchRecommendations(weather);
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RecommendationScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const RecommendationScreen()));
   }
 
   @override
@@ -72,32 +72,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final question = switch (provider.step) {
       0 => QuestionStep<Mood>(
-          key: const ValueKey(0),
-          title: 'Bugün nasıl hissediyorsun?',
-          options: Mood.values,
-          selected: provider.mood,
-          labelOf: (m) => m.label,
-          emojiOf: (m) => m.emoji,
-          onSelected: provider.setMood,
-        ),
+        key: const ValueKey(0),
+        title: 'Bugün nasıl hissediyorsun?',
+        options: Mood.values,
+        selected: provider.mood,
+        labelOf: (m) => m.label,
+        emojiOf: (m) => m.emoji,
+        onSelected: provider.setMood,
+      ),
       1 => QuestionStep<GenrePreference>(
-          key: const ValueKey(1),
-          title: 'Ne tür bir film izlemek istersin?',
-          options: GenrePreference.values,
-          selected: provider.genrePreference,
-          labelOf: (g) => g.label,
-          emojiOf: (g) => g.emoji,
-          onSelected: provider.setGenrePreference,
-        ),
+        key: const ValueKey(1),
+        title: 'Ne tür bir film izlemek istersin?',
+        options: GenrePreference.values,
+        selected: provider.genrePreference,
+        labelOf: (g) => g.label,
+        emojiOf: (g) => g.emoji,
+        onSelected: provider.setGenrePreference,
+      ),
       _ => QuestionStep<Company>(
-          key: const ValueKey(2),
-          title: 'Kimlerle izleyeceksin?',
-          options: Company.values,
-          selected: provider.company,
-          labelOf: (c) => c.label,
-          emojiOf: (c) => c.emoji,
-          onSelected: _submit,
-        ),
+        key: const ValueKey(2),
+        title: 'Kimlerle izleyeceksin?',
+        options: Company.values,
+        selected: provider.company,
+        labelOf: (c) => c.label,
+        emojiOf: (c) => c.emoji,
+        onSelected: _submit,
+      ),
     };
 
     return Column(

@@ -1,14 +1,18 @@
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-
-/// TMDB API anahtarını .env dosyasından okur.
+/// Uygulamanın bağlandığı Supabase projesinin adresleri.
 ///
-/// Kurulum için proje köküne bir `.env` dosyası ekleyip içine
-/// `TMDB_API_KEY=senin_api_anahtarin` yazman yeterli.
-/// Detaylar için README.md dosyasına bak.
+/// Buradaki "publishable" anahtar herkese açık olacak şekilde tasarlanmıştır:
+/// verileri koruyan şey bu anahtar değil, veritabanındaki RLS kurallarıdır.
+/// Gizli olan TMDB anahtarı uygulamada değil, Supabase sunucusunda durur.
 class ApiConfig {
   ApiConfig._();
 
-  static String get tmdbApiKey => dotenv.env['TMDB_API_KEY'] ?? '';
+  static const supabaseUrl = 'https://bhprfqbltswjpqibrvee.supabase.co';
+  static const supabaseKey = 'sb_publishable_fOhPOQ2orXxmsyLI3weF8Q_ovfEKEsa';
 
-  static bool get isTmdbConfigured => tmdbApiKey.isNotEmpty;
+  /// Film verisini TMDB'den getiren ara sunucu.
+  static const tmdbUrl = '$supabaseUrl/functions/v1/tmdb';
+
+  /// TMDB görselinin ara sunucudaki adresi; görsel yoksa null döner.
+  static String? imageUrl(String size, String? path) =>
+      path == null ? null : '$supabaseUrl/functions/v1/tmdb-image/$size$path';
 }

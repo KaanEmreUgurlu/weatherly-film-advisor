@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'home_screen.dart';
 import 'library_screen.dart';
+import 'profile_screen.dart';
 
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});
@@ -18,7 +19,7 @@ class _RootScreenState extends State<RootScreen> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [HomeScreen(), LibraryScreen()],
+        children: const [HomeScreen(), LibraryScreen(), ProfileScreen()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -33,6 +34,11 @@ class _RootScreenState extends State<RootScreen> {
             icon: Icon(Icons.bookmarks_outlined),
             selectedIcon: Icon(Icons.bookmarks),
             label: 'Listelerim',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profil',
           ),
         ],
       ),

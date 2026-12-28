@@ -7,12 +7,18 @@ import 'package:weatherly_film_advisor/services/tmdb_service.dart';
 import 'fakes.dart';
 
 const _weather = WeatherInfo(
-    temperatureC: 20, condition: WeatherCondition.rain, isDay: true);
+  temperatureC: 20,
+  condition: WeatherCondition.rain,
+  isDay: true,
+);
 
 RecommendationProvider _provider(Map<int, List<Map<String, dynamic>>> pages) =>
     RecommendationProvider(
-      tmdbService: TmdbService(client: pagedTmdb(pages), apiKey: 'test'),
-    )
+        tmdbService: TmdbService(
+          client: pagedTmdb(pages),
+          accessToken: () => 'test',
+        ),
+      )
       ..setMood(Mood.sad)
       ..setGenrePreference(GenrePreference.comedy)
       ..setCompany(Company.alone);
@@ -35,7 +41,7 @@ void main() {
     final provider = _provider({
       1: [
         movieJson(1),
-        movieJson(2, genres: [35, 18])
+        movieJson(2, genres: [35, 18]),
       ],
     });
     await provider.fetchRecommendations(_weather);

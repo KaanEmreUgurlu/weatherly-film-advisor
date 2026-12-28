@@ -73,11 +73,13 @@ class RecommendationEngine {
     QuestionnaireAnswers answers,
     WeatherInfo weather,
   ) {
-    final excluded =
-        answers.company == Company.family ? _familyUnsuitable : const <int>{};
+    final excluded = answers.company == Company.family
+        ? _familyUnsuitable
+        : const <int>{};
     final replaced = excluded.contains(answers.genrePreference.tmdbGenreId);
-    final required =
-        replaced ? _Genre.family : answers.genrePreference.tmdbGenreId;
+    final required = replaced
+        ? _Genre.family
+        : answers.genrePreference.tmdbGenreId;
 
     final weights = <int, int>{};
     void add(List<int>? ids, int weight) {

@@ -9,13 +9,14 @@ const _storm = WeatherInfo(
   isDay: false,
 );
 
-RecommendationQuery _build(GenrePreference genre, Company company,
-        [Mood mood = Mood.sad]) =>
-    RecommendationEngine.buildQuery(
-      QuestionnaireAnswers(
-          mood: mood, genrePreference: genre, company: company),
-      _storm,
-    );
+RecommendationQuery _build(
+  GenrePreference genre,
+  Company company, [
+  Mood mood = Mood.sad,
+]) => RecommendationEngine.buildQuery(
+  QuestionnaireAnswers(mood: mood, genrePreference: genre, company: company),
+  _storm,
+);
 
 void main() {
   test('chosen genre is always required', () {

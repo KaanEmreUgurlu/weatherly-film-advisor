@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/weather_provider.dart';
 import '../widgets/content_width.dart';
+import '../widgets/error_view.dart';
 import '../widgets/movie_grid.dart';
 
 class RecommendationScreen extends StatelessWidget {
@@ -28,9 +29,9 @@ class RecommendationScreen extends StatelessWidget {
         ],
       ),
       body: switch (provider.status) {
-        MovieListStatus.idle ||
-        MovieListStatus.loading =>
-          const Center(child: CircularProgressIndicator()),
+        MovieListStatus.idle || MovieListStatus.loading => const Center(
+          child: CircularProgressIndicator(),
+        ),
         MovieListStatus.error => _buildError(context, provider),
         MovieListStatus.loaded => _buildList(context, provider),
       },
@@ -38,37 +39,17 @@ class RecommendationScreen extends StatelessWidget {
   }
 
   Widget _buildError(BuildContext context, RecommendationProvider provider) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline,
-                size: 40, color: Theme.of(context).colorScheme.error),
-            const SizedBox(height: 12),
-            Text(
-              provider.errorMessage ?? 'Film önerileri alınamadı.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () {
-                final weather = context.read<WeatherProvider>().weather;
-                if (weather != null) provider.fetchRecommendations(weather);
-              },
-              child: const Text('Tekrar dene'),
-            ),
-          ],
-        ),
-      ),
+    return ErrorView(
+      message: provider.errorMessage ?? 'Film önerileri alınamadı.',
+      onRetry: () {
+        final weather = context.read<WeatherProvider>().weather;
+        if (weather != null) provider.fetchRecommendations(weather);
+      },
     );
   }
 
   Widget _buildList(BuildContext context, RecommendationProvider provider) {
     final notes = [
-      if (provider.isDemo)
-        'Demo modu: TMDB anahtarı olmadığı için filmler kurgusal örneklerdir.',
       if (provider.query?.genreReplaced ?? false)
         '${provider.genrePreference?.label} türü aileyle izlemek için uygun '
             'olmayabilir, bunun yerine aile filmleri gösteriliyor.',

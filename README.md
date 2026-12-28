@@ -5,63 +5,63 @@ sana özel film önerileri sunan bir Flutter uygulaması.
 
 ## Özellikler
 
+- **Hesap:** e-posta ve şifreyle kayıt, giriş, çıkış; oturum uygulama kapansa da sürer.
 - **Hava durumu:** cihaz konumu veya elle seçilen şehir (Open-Meteo, anahtar gerekmez).
 - **3 soru:** ruh hali, film türü, kimlerle izleneceği.
 - **Öneriler:** seçilen tür her filmde bulunur; hava, ruh hali ve eşlik durumu sıralamayı belirler.
   Aileyle izlerken korku ve gerilim sonuçlardan tamamen çıkarılır.
 - **Film detayı:** fragman, oyuncular ve Türkiye'de izlenebileceği platformlar (JustWatch verisi).
-- **Listeler:** favoriler, izleneceklerim ve geçmiş (cihazda saklanır).
+- **Puan ve not:** filmlere 1-10 puan ve not eklenir, düzenlenir, silinir.
+- **Listeler:** favoriler, izleneceklerim, puanladıklarım ve geçmiş; hesaba kayıtlıdır.
 - **Tasarım:** açık/koyu tema, hava durumuna göre değişen üst panel, telefona ve geniş ekrana uyum.
 
-## Demo modu
+## Mimari
 
-TMDB anahtarı yoksa uygulama **kurgusal örnek filmlerle** çalışır. Gerçek filmler için aşağıdaki kurulumu yap.
+```
+Flutter uygulaması
+   ├─► Supabase Auth ............ kayıt, giriş, oturum
+   ├─► Supabase veritabanı ...... listeler, puanlar, notlar (RLS ile korunur)
+   ├─► tmdb, tmdb-image ──► TMDB  filmler ve afişler (ara sunucu)
+   └─► Open-Meteo ............... hava durumu ve şehir arama
+```
 
-## Web'e yayınlarken dikkat
+| Klasör | Görevi |
+|---|---|
+| `lib/models` | Veri sınıfları |
+| `lib/services` | Sunucularla konuşan sınıflar |
+| `lib/providers` | Ekranların durumu (state) |
+| `lib/screens` | Ekranlar |
+| `lib/widgets` | Birden çok yerde kullanılan parçalar |
+| `lib/core` | Ayarlar, tema, form kontrolleri |
+| `supabase` | Veritabanı tabloları ve ara sunucu kodu |
 
-`.env` web derlemesine dosya olarak eklenir; siteyi açan herkes TMDB anahtarını okuyabilir.
-Herkese açık yayından önce istekleri kendi sunucun üzerinden geçir.
+## Güvenlik
 
-## Kurulum
+- TMDB anahtarı uygulamada değil, Supabase'in gizli değerlerinde durur.
+- `lib/core/config/api_config.dart` içindeki Supabase anahtarı herkese açık türdendir (publishable);
+  veriyi RLS kuralları korur: her kullanıcı yalnızca kendi satırlarına erişir.
+- `tmdb` ara sunucusu yalnızca giriş yapmış kullanıcıya yanıt verir.
 
-### 1. Bağımlılıkları indir
+## Çalıştırma
 
 ```bash
 flutter pub get
-```
-
-### 2. TMDB API anahtarını ayarla
-
-Film verileri **TMDB (The Movie Database)** üzerinden ücretsiz bir API anahtarıyla çekilir:
-
-1. https://www.themoviedb.org adresinde ücretsiz bir hesap oluştur.
-2. Hesap ayarlarında **Settings → API** sekmesine git.
-3. "Request an API Key" ile **Developer** seçeneğini seç ve kısa formu doldur
-   (kişisel/eğitim amaçlı kullanım için genelde anında onaylanır, kredi kartı istenmez).
-4. Sana verilen **API Key (v3 auth)** değerini kopyala.
-5. Proje kök dizininde `.env.example` dosyasını `.env` olarak kopyala (veya var olan
-   `.env` dosyasını düzenle) ve anahtarını yapıştır:
-
-   ```
-   TMDB_API_KEY=senin_api_anahtarin
-   ```
-
-`.env` dosyası `.gitignore` içinde olduğu için anahtarın kazara commit'lenmez.
-Hava durumu tarafı için (Open-Meteo) herhangi bir anahtar gerekmez.
-
-### 3. Çalıştır
-
-```bash
 flutter run
 ```
 
-Konum izni istendiğinde izin vermen gerekiyor; hava durumu bu konuma göre hesaplanıyor.
+Kendi Supabase projenle kurmak için:
+
+1. `supabase/migrations` içindeki SQL'i çalıştır, `supabase/functions` içindeki iki işlevi yayınla.
+2. **Edge Functions → Secrets** bölümüne `TMDB_API_KEY` değerini ekle
+   ([TMDB](https://www.themoviedb.org) hesabında Settings → API → API Key).
+3. **Authentication → Sign In / Providers → User Signups** altında "Confirm email" seçeneğini kapat.
+4. `lib/core/config/api_config.dart` içindeki adresi ve publishable anahtarı değiştir.
 
 ## Test ve statik analiz
 
 ```bash
-flutter analyze   # statik analiz
-flutter test      # birim ve uçtan uca widget testleri
+flutter analyze
+flutter test
 ```
 
 ## Veri kaynakları

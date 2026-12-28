@@ -25,9 +25,7 @@ class SliverMovieGrid extends StatelessWidget {
         return MovieGridCard(
           movie: movie,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => MovieDetailScreen(movie: movie),
-            ),
+            MaterialPageRoute(builder: (_) => MovieDetailScreen(movie: movie)),
           ),
         );
       },
